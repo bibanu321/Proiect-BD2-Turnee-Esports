@@ -1,10 +1,11 @@
 // ==========================================================
 // MODUL STEAM OPENID 2.0 + FACEIT LIVE STATS (VERCEL + NEON)
-// Comunica direct cu /api/steam/:steamid pe acelasi server Vercel.
+// Card extins doar pe Matchroom + badge ELO compact in navbar pe restul tab-urilor.
 // ==========================================================
 
 const STEAM_STATS_CACHE_KEY = 'esports_steam_stats_map_v1';
 const PRE_STEAM_SESSION_KEY = 'esports_pre_steam_session';
+let paginaCurentaSteam = 'meciuri';
 
 function getSteamStatsMap() {
     try {
@@ -34,9 +35,55 @@ function saveSteamStatsForPlayer(dbPlayerId, data) {
     } catch (e) {}
 }
 
+// Afiseaza ELO-ul compact in navbar pe toate tab-urile in afara de Matchroom
+function actualizeazaVizibilitateEloNav(pagina) {
+    if (pagina) paginaCurentaSteam = pagina;
+    const eloBadge = document.getElementById('nav-steam-elo');
+    if (!eloBadge) return;
+
+    const cardVizibil = Boolean(document.getElementById('steam-telemetry-banner'));
+    if (paginaCurentaSteam === 'meciuri' && cardVizibil) {
+        eloBadge.classList.add('hidden');
+    } else {
+        eloBadge.classList.remove('hidden');
+    }
+}
+
+window.ascundeCardSteam = function () {
+    document.getElementById('steam-telemetry-banner')?.remove();
+    actualizeazaVizibilitateEloNav();
+};
+
+function actualizeazaBadgeSteamNavbar(data) {
+    const badge = document.getElementById('badge-user');
+    if (!badge || typeof sesiune === 'undefined' || !sesiune) return;
+
+    const permText = {
+        ADMIN: 'Acces complet CRUD (Echipe, Meciuri, Jucători), Live Score, Benchmark și Rapoarte.',
+        ORGANIZATOR: 'Programează meciuri și actualizează scoruri. Fără drept de DELETE.',
+        JUCATOR: 'Autentificat prin Steam. Vizualizare clasament și gestionare echipă.'
+    };
+
+    const eloVal = data.faceit?.elo;
+    const lvlVal = data.faceit?.level;
+    const eloText = eloVal
+        ? `${lvlVal ? `LVL ${lvlVal} · ` : ''}${eloVal} ELO`
+        : (data.steam.cs2Hours !== null ? `${data.steam.cs2Hours}h CS2` : 'STEAM');
+
+    badge.innerHTML = `
+        <img src="${data.steam.avatar}" class="w-4 h-4 rounded-full object-cover">
+        <span>${sesiune.username}</span>
+        <span class="text-white/30">/</span>
+        <span class="text-emerald-400">${sesiune.rol}</span>
+        <span id="nav-steam-elo" class="hidden ml-1 pl-2 border-l border-white/15 font-mono text-[11px] font-semibold text-emerald-400">${eloText}</span>
+    `;
+    badge.setAttribute('data-title', `SESIUNE STEAM: ${sesiune.rol}`);
+    badge.setAttribute('data-desc', permText[sesiune.rol] || '');
+    actualizeazaVizibilitateEloNav();
+}
+
 // 1. Porneste redirect-ul real Steam OpenID 2.0
 function conecteazaCuSteam() {
-    // Daca esti deja logat ca Admin (cr255), pastram rolul la intoarcere
     if (typeof sesiune !== 'undefined' && sesiune) {
         sessionStorage.setItem(PRE_STEAM_SESSION_KEY, JSON.stringify(sesiune));
     } else {
@@ -92,17 +139,16 @@ function injecteazaButoaneSteam() {
     }
 }
 
-// 3. Randeaza cardul cu statistici reale Steam + FACEIT sus in workspace
+// 3. Randeaza cardul extins STRICT in interiorul sectiunii Matchroom (#page-meciuri)
 function randeazaCardSteam(data) {
-    const mainEl = document.querySelector('#app-shell main');
-    if (!mainEl) return;
+    const matchroomEl = document.getElementById('page-meciuri') || document.querySelector('#app-shell main');
+    if (!matchroomEl) return;
 
     let banner = document.getElementById('steam-telemetry-banner');
     if (!banner) {
         banner = document.createElement('section');
         banner.id = 'steam-telemetry-banner';
-        banner.className = 'mb-8';
-        mainEl.prepend(banner);
+        matchroomEl.prepend(banner);
     }
 
     const s = data.steam;
@@ -171,11 +217,13 @@ function randeazaCardSteam(data) {
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="incarcaDateSteam('${s.steamId}', true)" class="px-3.5 py-1 rounded-full border border-white/15 hover:border-emerald-400/50 text-[11px] text-white/70 hover:text-emerald-300 transition">Refresh Stats</button>
-                    <button type="button" onclick="document.getElementById('steam-telemetry-banner')?.remove()" class="px-3 py-1 rounded-full border border-white/10 text-[11px] text-white/40 hover:text-white transition">Ascunde</button>
+                    <button type="button" onclick="ascundeCardSteam()" class="px-3 py-1 rounded-full border border-white/10 text-[11px] text-white/40 hover:text-white transition">Ascunde</button>
                 </div>
             </div>
         </div>
     `;
+
+    actualizeazaVizibilitateEloNav();
 }
 
 // 4. Apeleaza ruta reala /api/steam/:steamid din Vercel (care scrie si in Neon)
@@ -204,19 +252,6 @@ async function incarcaDateSteam(steamId, doarRefresh = false) {
             sesiune = { username: nick, rol: 'JUCATOR', nume: nick, steamId, token: btoa(`steam:${steamId}`) };
         }
 
-        const permText = {
-            ADMIN: 'Acces complet CRUD (Echipe, Meciuri, Jucători), Live Score, Benchmark și Rapoarte.',
-            ORGANIZATOR: 'Programează meciuri și actualizează scoruri. Fără drept de DELETE.',
-            JUCATOR: 'Autentificat prin Steam. Vizualizare clasament și gestionare echipă.'
-        };
-
-        const badge = document.getElementById('badge-user');
-        if (badge) {
-            badge.innerHTML = `<img src="${data.steam.avatar}" class="w-4 h-4 rounded-full"><span>${sesiune.username}</span> <span class="text-white/30">/</span> <span class="text-emerald-400">${sesiune.rol}</span>`;
-            badge.setAttribute('data-title', `SESIUNE STEAM: ${sesiune.rol}`);
-            badge.setAttribute('data-desc', permText[sesiune.rol] || '');
-        }
-
         document.getElementById('view-login')?.classList.add('hidden');
         const shell = document.getElementById('app-shell');
         shell?.classList.remove('hidden');
@@ -229,6 +264,8 @@ async function incarcaDateSteam(steamId, doarRefresh = false) {
     }
 
     randeazaCardSteam(data);
+    actualizeazaBadgeSteamNavbar(data);
+
     if (typeof afiseazaToast === 'function') {
         afiseazaToast(`Profil sincronizat în Neon: ${data.faceit?.nickname || data.steam.nickname}`, 'succes');
     }
@@ -264,7 +301,16 @@ document.addEventListener('mouseover', (e) => {
     `;
 });
 
-// 6. Curata bannerul la Logout
+// 6. Hook pe schimbaPagina ca sa afiseze ELO-ul compact in navbar pe restul tab-urilor
+if (typeof window.schimbaPagina === 'function') {
+    const _origSchimbaSteam = window.schimbaPagina;
+    window.schimbaPagina = async function (pagina) {
+        await _origSchimbaSteam(pagina);
+        actualizeazaVizibilitateEloNav(pagina);
+    };
+}
+
+// 7. Curata bannerul la Logout
 const _origDeconectare = window.deconectare;
 window.deconectare = function () {
     sessionStorage.removeItem(PRE_STEAM_SESSION_KEY);
@@ -272,7 +318,7 @@ window.deconectare = function () {
     if (typeof _origDeconectare === 'function') _origDeconectare();
 };
 
-// 7. Detecteaza automat intoarcerea de la Steam OpenID
+// 8. Detecteaza automat intoarcerea de la Steam OpenID
 (function initSteamIntegration() {
     injecteazaButoaneSteam();
 
