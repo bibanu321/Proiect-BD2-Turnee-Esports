@@ -308,7 +308,6 @@ export default async function handler(req, res) {
 
         // 14. GET /api/perf/benchmark (Etapa 4: EXPLAIN ANALYZE real in PostgreSQL)
         if (method === 'GET' && endpoint === '/api/perf/benchmark') {
-            // A. Fortam FULL TABLE SCAN (Seq Scan)
             const resNoIdx = await sql.transaction([
                 sql`SET LOCAL enable_indexscan = off`,
                 sql`SET LOCAL enable_bitmapscan = off`,
@@ -316,7 +315,6 @@ export default async function handler(req, res) {
                 sql`EXPLAIN (ANALYZE, FORMAT JSON) SELECT id_jucator, nickname, rank_elo FROM jucatori WHERE tara = 'Romania' AND rank_elo >= 2200 ORDER BY rank_elo DESC`
             ]);
 
-            // B. Fortam INDEX RANGE SCAN pe idx_jucatori_elo_tara
             const resIdx = await sql.transaction([
                 sql`SET LOCAL enable_seqscan = off`,
                 sql`EXPLAIN (ANALYZE, FORMAT JSON) SELECT id_jucator, nickname, rank_elo FROM jucatori WHERE tara = 'Romania' AND rank_elo >= 2200 ORDER BY rank_elo DESC`
@@ -392,6 +390,135 @@ export default async function handler(req, res) {
             await sql`SELECT setval(pg_get_serial_sequence('utilizatori', 'id_utilizator'), 3)`;
 
             return res.status(200).json({ log: 'Neon PostgreSQL resetat la fixtures inițiale' });
+        }
+
+        // 16. GET /api/steam/:steamid (Steam Web API + FACEIT Data API v4 + Upsert in Neon)
+        if (method === 'GET' && endpoint.startsWith('/api/steam/')) {
+            const steamid = endpoint.split('/').pop();
+            if (!steamid || !/^\d{17}$/.test(steamid)) {
+                return res.status(400).json({ error: 'SteamID64 invalid (trebuie 17 cifre).' });
+            }
+            if (!process.env.STEAM_API_KEY) {
+                return res.status(500).json({ error: 'Lipsește variabila STEAM_API_KEY din setările Vercel.' });
+            }
+
+            const steamSummaryUrl = `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${process.env.STEAM_API_KEY}&steamids=${steamid}`;
+            const steamBansUrl = `https://api.steampowered.com/ISteamUser/GetPlayerBans/v1/?key=${process.env.STEAM_API_KEY}&steamids=${steamid}`;
+            const steamGamesUrl = `https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&include_played_free_games=true&format=json`;
+            const faceitHeaders = process.env.FACEIT_API_KEY
+                ? { Authorization: `Bearer ${process.env.FACEIT_API_KEY}` }
+                : null;
+
+            const [summaryRes, bansRes, gamesRes, faceitPlayerRes] = await Promise.allSettled([
+                fetch(steamSummaryUrl).then(r => r.json()),
+                fetch(steamBansUrl).then(r => r.json()),
+                fetch(steamGamesUrl).then(r => r.json()),
+                faceitHeaders
+                    ? fetch(`https://open.faceit.com/data/v4/players?game=cs2&game_player_id=${steamid}`, { headers: faceitHeaders })
+                        .then(async r => (r.ok ? r.json() : null))
+                    : Promise.resolve(null)
+            ]);
+
+            const player = summaryRes.status === 'fulfilled' ? summaryRes.value?.response?.players?.[0] : null;
+            if (!player) {
+                return res.status(404).json({ error: 'Profilul Steam nu a fost găsit.' });
+            }
+
+            const bans = bansRes.status === 'fulfilled' ? bansRes.value?.players?.[0] : null;
+            const gamesList = gamesRes.status === 'fulfilled' ? gamesRes.value?.response?.games : null;
+            const cs2Game = Array.isArray(gamesList) ? gamesList.find(g => g.appid === 730) : null;
+
+            let faceitPlayer = faceitPlayerRes.status === 'fulfilled' ? faceitPlayerRes.value : null;
+            let faceitStats = null;
+
+            if (!faceitPlayer && faceitHeaders) {
+                try {
+                    const fb = await fetch(`https://open.faceit.com/data/v4/players?game=csgo&game_player_id=${steamid}`, { headers: faceitHeaders });
+                    if (fb.ok) faceitPlayer = await fb.json();
+                } catch (e) {}
+            }
+
+            if (faceitPlayer?.player_id && faceitHeaders) {
+                try {
+                    const stRes = await fetch(`https://open.faceit.com/data/v4/players/${faceitPlayer.player_id}/stats/cs2`, { headers: faceitHeaders });
+                    if (stRes.ok) faceitStats = await stRes.json();
+                } catch (e) {}
+            }
+
+            const stateMap = { 0: 'Offline', 1: 'Online', 2: 'Busy', 3: 'Away', 4: 'Snooze', 5: 'Trading', 6: 'Looking to Play' };
+            const statusText = player.gameextrainfo ? `In-Game: ${player.gameextrainfo}` : (stateMap[player.personastate] || 'Offline');
+            const cs2Faceit = faceitPlayer?.games?.cs2 || faceitPlayer?.games?.csgo || null;
+            const life = faceitStats?.lifetime || null;
+
+            const countryMap = { RO: 'Romania', DE: 'Germania', SE: 'Suedia', PL: 'Polonia', FR: 'Franta', DK: 'Danemarca' };
+            const rawCountry = (faceitPlayer?.country || player.loccountrycode || 'RO').toUpperCase();
+            const tara = countryMap[rawCountry] || rawCountry;
+            const nick = (faceitPlayer?.nickname || player.personaname || `steam_${steamid}`).slice(0, 50);
+            const eloReal = Number(cs2Faceit?.faceit_elo) || 1500;
+            const steamEmail = `steam_${steamid}@steam.arena.gg`;
+
+            // Sincronizare automata (UPSERT) a profilului real in tabelul Jucatori din Neon
+            let dbPlayerId = null;
+            try {
+                const existing = await sql`
+                    SELECT id_jucator FROM jucatori
+                    WHERE email = ${steamEmail} OR LOWER(nickname) = LOWER(${nick})
+                    LIMIT 1
+                `;
+                if (existing.length) {
+                    dbPlayerId = existing[0].id_jucator;
+                    await sql`
+                        UPDATE jucatori
+                        SET rank_elo = ${eloReal}, tara = ${tara}
+                        WHERE id_jucator = ${dbPlayerId}
+                    `;
+                } else {
+                    const [inserted] = await sql`
+                        INSERT INTO jucatori (nickname, email, rank_elo, tara)
+                        VALUES (${nick}, ${steamEmail}, ${eloReal}, ${tara})
+                        RETURNING id_jucator
+                    `;
+                    dbPlayerId = inserted.id_jucator;
+                }
+            } catch (dbErr) {
+                // Continuam afisarea statisticilor chiar daca apare un conflict izolat in DB
+            }
+
+            const payload = {
+                dbPlayerId,
+                steam: {
+                    steamId: player.steamid,
+                    nickname: player.personaname,
+                    avatar: player.avatarfull,
+                    profileUrl: player.profileurl,
+                    country: player.loccountrycode || null,
+                    status: statusText,
+                    createdAt: player.timecreated ? new Date(player.timecreated * 1000).getFullYear() : null,
+                    cs2Hours: cs2Game ? Math.round((cs2Game.playtime_forever || 0) / 60) : null,
+                    vacBanned: bans ? Boolean(bans.VACBanned) : false,
+                    vacCount: bans ? (bans.NumberOfVACBans || 0) : 0,
+                    gameBans: bans ? (bans.NumberOfGameBans || 0) : 0
+                },
+                faceit: faceitPlayer ? {
+                    playerId: faceitPlayer.player_id,
+                    nickname: faceitPlayer.nickname,
+                    country: faceitPlayer.country ? faceitPlayer.country.toUpperCase() : null,
+                    level: cs2Faceit?.skill_level || null,
+                    elo: cs2Faceit?.faceit_elo || null,
+                    profileUrl: faceitPlayer.faceit_url ? faceitPlayer.faceit_url.replace('{lang}', 'en') : null,
+                    matches: life?.Matches || null,
+                    winRate: life?.['Win Rate %'] || null,
+                    kd: life?.['Average K/D Ratio'] || null,
+                    hsPercent: life?.['Average Headshots %'] || null,
+                    winStreak: life?.['Current Win Streak'] || null,
+                    recentResults: Array.isArray(life?.['Recent Results']) ? life['Recent Results'] : []
+                } : null
+            };
+
+            return res.status(200).json({
+                data: payload,
+                log: `Steam + FACEIT sincronizat în Neon DB: ${nick} | ELO ${eloReal} | CS2 ${payload.steam.cs2Hours ?? 'Privat'}h`
+            });
         }
 
         return res.status(404).json({ error: `Endpoint inexistent: ${method} ${endpoint}` });
