@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="ro" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ESPORTS ARENA — CS2 Tournament Platform</title>
+    <title>ESPORTS ARENA — Cyber Serif CS2 Platform</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Biblioteci Etapa 5: Export PDF (jsPDF + AutoTable) si Excel (.xlsx - SheetJS) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -18,19 +18,20 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        display: ['"Chakra Petch"', 'sans-serif'],
+                        serif: ['Newsreader', 'Georgia', 'serif'],
                         sans: ['Inter', 'sans-serif'],
+                        tech: ['"Space Grotesk"', 'sans-serif'],
                         mono: ['"JetBrains Mono"', 'monospace'],
                     },
                     colors: {
-                        arena: {
-                            bg: '#090a0d',
-                            surface: '#111318',
-                            elevated: '#161920',
-                            border: '#232732',
-                            accent: '#ff5500',
-                            accentHover: '#ff6a1f'
+                        cyber: {
+                            bg: '#050505',
+                            text: '#EBEBEB',
+                            emerald: '#10B981',
                         }
+                    },
+                    transitionTimingFunction: {
+                        weighted: 'cubic-bezier(0.16, 1, 0.3, 1)',
                     }
                 }
             }
@@ -39,216 +40,293 @@
 
     <style>
         :root {
-            --accent: #ff5500;
-            --accent-glow: rgba(255, 85, 0, 0.16);
+            --bg-primary: #050505;
+            --text-primary: #EBEBEB;
+            --emerald: #10B981;
+            --curve: cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         body {
-            background-color: #090a0d;
-            color: #e4e6eb;
+            background-color: #050505;
+            color: #EBEBEB;
             font-family: 'Inter', sans-serif;
-            background-image:
-                radial-gradient(circle at 18% 0%, rgba(255, 85, 0, 0.08), transparent 42%),
-                radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.05), transparent 38%),
-                linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-            background-attachment: fixed;
+            overflow-x: hidden;
         }
 
-        /* Scrollbar custom */
+        /* Scrollbar fin */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0c0e13; }
-        ::-webkit-scrollbar-thumb { background: #272c38; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #ff5500; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #10B981; }
 
-        /* Card cu efect Spotlight care urmareste cursorul */
-        .spotlight-card {
-            position: relative;
-            background: linear-gradient(180deg, rgba(22, 25, 32, 0.92) 0%, rgba(15, 17, 23, 0.96) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px -16px rgba(0, 0, 0, 0.8);
-            transition: border-color 0.25s ease, transform 0.25s ease;
-            overflow: hidden;
+        /* Technical metadata label (Space Grotesk 10px, tracking 0.2em) */
+        .tech-label {
+            font-family: 'Space Grotesk', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            font-size: 10px;
+            line-height: 1.4;
         }
-        .spotlight-card::before {
+
+        /* =========================================================
+           SPECIAL COMPONENT 1: MORPHING BACKGROUND GLOWS
+           ========================================================= */
+        .morph-blob {
+            position: fixed;
+            width: 384px;
+            height: 384px;
+            background: rgba(16, 185, 129, 0.10);
+            filter: blur(100px);
+            pointer-events: none;
+            z-index: 0;
+            animation: morphRadius 8s ease-in-out infinite alternate;
+        }
+        @keyframes morphRadius {
+            0% {
+                border-radius: 40% 60% 60% 40% / 70% 30% 70% 30%;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                border-radius: 60% 40% 40% 60% / 30% 70% 30% 70%;
+                transform: translate(24px, -18px) scale(1.08);
+            }
+        }
+
+        /* =========================================================
+           SPECIAL COMPONENT 2 & 3: SHIMMER BORDER + SPOTLIGHT CARD
+           ========================================================= */
+        .cyber-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: 1.5rem; /* rounded-3xl */
+            transition: transform 0.5s var(--curve), border-color 0.4s var(--curve);
+        }
+
+        /* Spotlight Cursor Tracking ::before */
+        .cyber-card::before {
             content: "";
             position: absolute;
             inset: 0;
-            background: radial-gradient(420px circle at var(--mx, -500px) var(--my, -500px), rgba(255, 85, 0, 0.11), transparent 55%);
-            pointer-events: none;
+            border-radius: inherit;
+            background: radial-gradient(600px circle at var(--mouse-x, -600px) var(--mouse-y, -600px), rgba(16, 185, 129, 0.15), transparent 40%);
             opacity: 0;
-            transition: opacity 0.3s ease;
+            transition: opacity 0.4s var(--curve);
+            pointer-events: none;
             z-index: 0;
         }
-        .spotlight-card:hover::before { opacity: 1; }
-        .spotlight-card:hover { border-color: rgba(255, 85, 0, 0.28); }
-        .spotlight-card > * { position: relative; z-index: 1; }
+        .cyber-card:hover::before {
+            opacity: 1;
+        }
 
-        /* Brand Logo kinetic hover */
-        .brand-logo {
+        /* Shimmer Border ::after (inset -1px, maskat doar pe contur) */
+        .shimmer-border::after {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.35), transparent);
+            background-size: 200% 100%;
+            animation: shimmerSlide 4s linear infinite;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            z-index: 2;
+        }
+        @keyframes shimmerSlide {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .cyber-card > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* =========================================================
+           NAVBAR & UNDERLINE HOVER (0 -> 100% 1px EMERALD)
+           ========================================================= */
+        .cyber-nav {
+            transition: background-color 0.35s var(--curve), backdrop-filter 0.35s var(--curve), border-color 0.35s var(--curve);
+        }
+        .cyber-nav.scrolled {
+            background-color: rgba(0, 0, 0, 0.80);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+        }
+
+        /* Logo square 360deg rotation on hover */
+        .logo-group .logo-icon-box {
+            transition: transform 0.75s var(--curve), box-shadow 0.4s var(--curve);
+        }
+        .logo-group:hover .logo-icon-box {
+            transform: rotate(360deg);
+            box-shadow: 0 0 22px rgba(16, 185, 129, 0.45);
+        }
+
+        /* 1px emerald underline expanding 0 -> 100% */
+        .emerald-link {
+            position: relative;
             display: inline-flex;
             align-items: center;
-            gap: 0.5rem;
-            cursor: default;
-            transition: letter-spacing 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            gap: 0.4rem;
+            color: rgba(235, 235, 235, 0.65);
+            transition: color 0.3s var(--curve);
         }
-        .brand-logo:hover { letter-spacing: 0.06em; }
-        .brand-logo .brand-slash {
-            color: #ff5500;
-            transition: transform 0.3s ease, text-shadow 0.3s ease;
+        .emerald-link::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            bottom: -4px;
+            width: 0;
+            height: 1px;
+            background-color: #10B981;
+            transition: width 0.35s var(--curve);
         }
-        .brand-logo:hover .brand-slash {
-            transform: skewX(-14deg) scale(1.15);
-            text-shadow: 0 0 14px rgba(255, 85, 0, 0.85);
+        .emerald-link:hover,
+        .emerald-link.active-link {
+            color: #EBEBEB;
         }
-
-        /* Termeni tehnici interactivi in text */
-        .hover-term {
-            position: relative;
-            display: inline-block;
-            color: #f4f4f5;
-            font-weight: 500;
-            border-bottom: 1px dashed rgba(255, 85, 0, 0.65);
-            padding: 0 2px;
-            border-radius: 3px;
-            cursor: help;
-            transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-        }
-        .hover-term:hover {
-            color: #ff7a33;
-            background-color: rgba(255, 85, 0, 0.13);
-            border-bottom-color: #ff5500;
+        .emerald-link:hover::after,
+        .emerald-link.active-link::after {
+            width: 100%;
         }
 
-        /* Nume echipe / jucatori interactive cu underline animat + card telemetrie */
-        .entity-hover {
+        /* Termeni interactivi in text & nume entitati */
+        .hover-term, .entity-hover {
             position: relative;
             display: inline-block;
+            color: #EBEBEB;
             cursor: pointer;
-            transition: color 0.2s ease, transform 0.2s ease;
+            transition: color 0.25s var(--curve);
+        }
+        .hover-term {
+            cursor: help;
+            border-bottom: 1px dashed rgba(16, 185, 129, 0.55);
         }
         .entity-hover::after {
             content: "";
             position: absolute;
             left: 0;
             bottom: -2px;
-            width: 100%;
-            height: 2px;
-            background: linear-gradient(90deg, #ff5500, #ffb347);
-            transform: scaleX(0);
-            transform-origin: left;
-            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            width: 0;
+            height: 1px;
+            background: #10B981;
+            transition: width 0.3s var(--curve);
         }
-        .entity-hover:hover {
-            color: #ff772e !important;
+        .hover-term:hover, .entity-hover:hover {
+            color: #10B981 !important;
         }
         .entity-hover:hover::after {
-            transform: scaleX(1);
+            width: 100%;
         }
 
-        /* Randuri de tabel interactive cu indicator lateral portocaliu */
-        .pro-row {
-            position: relative;
-            transition: background-color 0.2s ease;
+        /* =========================================================
+           PILL BUTTONS & PULSE GLOW
+           ========================================================= */
+        .pill-pulse {
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+            animation: emeraldPulse 2.6s infinite;
+            transition: transform 0.3s var(--curve), background-color 0.3s var(--curve), box-shadow 0.3s var(--curve);
         }
-        .pro-row td:first-child {
-            position: relative;
+        .pill-pulse:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 28px rgba(16, 185, 129, 0.55);
         }
-        .pro-row td:first-child::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 20%;
-            bottom: 20%;
-            width: 3px;
-            border-radius: 0 3px 3px 0;
-            background: #ff5500;
-            transform: scaleY(0);
-            transition: transform 0.2s ease;
-        }
-        .pro-row:hover {
-            background-color: rgba(255, 85, 0, 0.05);
-        }
-        .pro-row:hover td:first-child::before {
-            transform: scaleY(1);
+        @keyframes emeraldPulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+            70% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
         }
 
-        /* Buton principal cu sheen animation la hover */
-        .btn-primary {
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(135deg, #ff5500 0%, #e04400 100%);
-            box-shadow: 0 4px 18px -4px rgba(255, 85, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-            transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        /* CTA Animated Gradient Text (white <-> emerald) */
+        .gradient-text-anim {
+            background: linear-gradient(90deg, #EBEBEB 0%, #10B981 35%, #EBEBEB 70%, #10B981 100%);
+            background-size: 250% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: textShift 6s linear infinite;
         }
-        .btn-primary::after {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: -120%;
-            width: 75%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-            transform: skewX(-20deg);
-            transition: left 0.55s ease;
-        }
-        .btn-primary:hover::after { left: 150%; }
-        .btn-primary:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 8px 24px -4px rgba(255, 85, 0, 0.7);
-            filter: brightness(1.05);
-        }
-        .btn-primary:active { transform: translateY(0); }
-
-        /* Nav link cu indicator animat */
-        .nav-item {
-            position: relative;
-            color: #9ca3af;
-            transition: color 0.2s ease, background-color 0.2s ease;
-        }
-        .nav-item:hover {
-            color: #ffffff;
-            background-color: rgba(255, 255, 255, 0.04);
-        }
-        .nav-item.nav-active {
-            color: #ffffff;
-            background-color: rgba(255, 85, 0, 0.14);
-        }
-        .nav-item.nav-active::after {
-            content: "";
-            position: absolute;
-            left: 12px;
-            right: 12px;
-            bottom: -1px;
-            height: 2px;
-            background: #ff5500;
-            box-shadow: 0 0 10px rgba(255, 85, 0, 0.9);
-            border-radius: 2px;
+        @keyframes textShift {
+            0% { background-position: 0% center; }
+            100% { background-position: 250% center; }
         }
 
-        /* Animatie tranzitie pagini */
-        @keyframes fadeSlideIn {
-            from { opacity: 0; transform: translateY(8px); }
+        /* Bento Icon rotation on card hover */
+        .bento-icon-wrap {
+            transition: transform 0.6s var(--curve), border-color 0.4s var(--curve), color 0.4s var(--curve);
+        }
+        .cyber-card:hover .bento-icon-wrap {
+            transform: rotate(12deg) scale(1.06);
+            border-color: rgba(16, 185, 129, 0.5);
+            color: #10B981;
+        }
+
+        /* Scroll Reveal with weighted cubic-bezier */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.85s var(--curve), transform 0.85s var(--curve);
+        }
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Page switch fade */
+        @keyframes pageEnter {
+            from { opacity: 0; transform: translateY(14px); }
             to { opacity: 1; transform: translateY(0); }
         }
         .page-animate {
-            animation: fadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: pageEnter 0.45s var(--curve) forwards;
         }
 
-        /* Hover card flotant */
+        /* Parallax floating layers in Hero */
+        .parallax-layer {
+            transition: transform 0.25s ease-out;
+            will-change: transform;
+        }
+
+        /* Cyber Input */
+        .cyber-input {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #EBEBEB;
+            border-radius: 9999px;
+            transition: border-color 0.3s var(--curve), box-shadow 0.3s var(--curve), background-color 0.3s var(--curve);
+        }
+        .cyber-input:focus {
+            outline: none;
+            border-color: rgba(16, 185, 129, 0.7);
+            background: rgba(16, 185, 129, 0.04);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+        }
+        select.cyber-input option {
+            background-color: #0b0d0c;
+            color: #EBEBEB;
+        }
+
+        /* Floating Telemetry Hover Card */
         #floating-hover-card {
             position: fixed;
             z-index: 9999;
             pointer-events: none;
             opacity: 0;
-            transform: translateY(6px) scale(0.97);
-            transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-            max-width: 290px;
-            background: rgba(14, 16, 22, 0.96);
-            backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 85, 0, 0.35);
-            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+            transform: translateY(8px) scale(0.97);
+            transition: opacity 0.2s var(--curve), transform 0.2s var(--curve);
+            max-width: 300px;
+            background: rgba(8, 10, 9, 0.94);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.95);
         }
         #floating-hover-card.visible {
             opacity: 1;
@@ -256,287 +334,336 @@
         }
 
         .btn-disabled {
-            opacity: 0.3;
+            opacity: 0.28;
             cursor: not-allowed !important;
-            filter: grayscale(0.6);
-        }
-
-        /* Inputuri pro */
-        .pro-input {
-            background-color: #0b0d12;
-            border: 1px solid #262b36;
-            color: #ffffff;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .pro-input:focus {
-            outline: none;
-            border-color: #ff5500;
-            box-shadow: 0 0 0 3px rgba(255, 85, 0, 0.15);
+            pointer-events: auto;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-orange-500/30 selection:text-orange-200">
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- MORPHING BACKGROUND GLOWS (384px, blur 100px, 8s radius morph) -->
+    <div class="morph-blob -top-24 -left-20"></div>
+    <div class="morph-blob top-1/2 -right-28" style="animation-delay: -4s;"></div>
+
+    <!-- FLOATING HOVER CARD -->
+    <div id="floating-hover-card" class="rounded-3xl p-4 text-xs"></div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container" class="fixed bottom-16 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- ============================================================ -->
-    <!-- CARD FLOTANT INTERACTIV LA HOVER (TELEMETRIE & EXPLICATII)   -->
+    <!-- PRIMA PAGINA (PRE-LOGIN): CYBER SERIF HERO + LOGIN + BENTO   -->
     <!-- ============================================================ -->
-    <div id="floating-hover-card" class="rounded-xl p-3.5 text-xs"></div>
+    <div id="view-login" class="relative z-10 min-h-screen flex flex-col">
 
-    <!-- ============================================================ -->
-    <!-- TOAST NOTIFICATIONS (IN LOC DE ALERT)                        -->
-    <!-- ============================================================ -->
-    <div id="toast-container" class="fixed bottom-16 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+        <!-- FIXED NAVBAR (Pre-Login) -->
+        <header id="login-navbar" class="cyber-nav fixed top-0 left-0 right-0 z-50">
+            <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+                <a href="#hero-top" class="logo-group flex items-center gap-3">
+                    <span class="logo-icon-box w-9 h-9 rounded-xl bg-white text-black flex items-center justify-center shadow-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+                    </span>
+                    <span class="font-serif text-xl tracking-tight text-white">Esports <em class="italic text-emerald-400">Arena</em></span>
+                </a>
 
-    <!-- ============================================================ -->
-    <!-- PRIMA PAGINA: ECRANUL DE LOGIN SPLIT-SCREEN (ETAPA 3)        -->
-    <!-- ============================================================ -->
-    <div id="view-login" class="min-h-screen flex items-center justify-center p-4 md:p-8">
-        <div class="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <nav class="hidden md:flex items-center gap-8 text-xs font-medium">
+                    <a href="#hero-top" class="emerald-link">Autentificare</a>
+                    <a href="#bento-features" class="emerald-link">Arhitectură</a>
+                    <a href="#cta-access" class="emerald-link">Etapele 0–5</a>
+                </nav>
 
-            <!-- Coloana Stanga: Prezentare & Telemetrie Interactiva -->
-            <div class="lg:col-span-7 spotlight-card rounded-2xl p-8 md:p-10 flex flex-col justify-between">
-                <div>
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/25 text-orange-400 text-[11px] font-mono font-semibold mb-6">
-                        <span class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-ping"></span>
-                        SEASON 2026 // CS2 COMPETITIVE ENGINE
+                <button type="button" onclick="focusLoginAdmin()" class="pill-pulse px-5 py-2.5 rounded-full bg-white text-black text-xs font-medium flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span>Acces Demo Admin</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 100VH SPLIT-SCREEN HERO SECTION -->
+        <section id="hero-top" class="min-h-screen flex items-center pt-24 pb-16">
+            <div class="max-w-7xl w-full mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+
+                <!-- Left Column: Editorial Serif Headline & Dual Pill CTA -->
+                <div class="lg:col-span-7 space-y-7">
+                    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.03] border border-white/10">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="tech-label text-white/80">CS2 TOURNAMENT ENGINE // ETAPELE 0–5</span>
                     </div>
 
-                    <h1 class="font-display text-4xl md:text-5xl font-bold tracking-tight text-white leading-tight">
-                        <span class="brand-logo">
-                            <span class="text-orange-500">ESPORTS</span><span class="brand-slash">//</span><span>ARENA</span>
-                        </span>
+                    <h1 class="font-serif font-light tracking-tighter leading-[0.9] text-6xl sm:text-7xl xl:text-[96px] text-[#EBEBEB]">
+                        Turnee CS2,<br>
+                        <em class="italic font-normal text-emerald-400">precizie</em> în<br>
+                        date reale.
                     </h1>
 
-                    <p class="text-zinc-400 text-sm leading-relaxed mt-4 max-w-lg">
-                        Platformă de administrare a competițiilor Counter-Strike 2 cu bază de date relațională normalizată, control al accesului
-                        <span class="hover-term" data-title="RBAC (Role-Based Access Control)" data-desc="Permisiuni separate la nivel de endpoint REST API pentru 3 roluri: ADMIN (acces complet), ORGANIZATOR (meciuri și scoruri) și JUCĂTOR (echipe și vizualizare).">RBAC pe 3 roluri</span>,
-                        motor live de scoruri
-                        <span class="hover-term" data-title="CS2 Format MR12 Live" data-desc="Meciurile aflate în desfășurare primesc automat runde prin POST /api/live/tick. La atingerea pragului de 13 runde, scorul se finalizează și ELO-ul se recalculează (+25 / -20).">MR12 Auto-Tick</span>,
-                        optimizare prin
-                        <span class="hover-term" data-title="Indecși B-Tree (Etapa 4)" data-desc="Index compus idx_jucatori_elo_tara (rank_elo DESC, tara) care transformă căutarea din FULL TABLE SCAN O(N) în INDEX RANGE SCAN O(log N) pe 10.000+ rânduri.">indecși B-Tree</span>
-                        și generare de rapoarte analitice în
-                        <span class="hover-term" data-title="Export Multi-Format (Etapa 5)" data-desc="Generează rapoarte parametrizate cu filtre și indicatori KPI agregați în format PDF (jsPDF), Excel multi-sheet (.xlsx) și CSV UTF-8.">PDF, Excel &amp; CSV</span>.
+                    <p class="text-white/50 font-light text-base md:text-lg leading-relaxed max-w-xl">
+                        Platformă de competiții Counter-Strike 2 construită pe o bază de date relațională cu 7 tabele,
+                        <span class="hover-term" data-title="RBAC pe 3 Roluri (Etapa 3)" data-desc="ADMIN (acces CRUD complet), ORGANIZATOR (meciuri și scoruri) și JUCĂTOR (echipe și vizualizare), validate la nivel de REST API.">control RBAC</span>,
+                        actualizare automată
+                        <span class="hover-term" data-title="Auto-Score Live MR12" data-desc="API-ul rulează automat POST /api/live/tick la fiecare 3 secunde până la 13 runde și recalculează ELO-ul jucătorilor.">MR12 live</span>,
+                        <span class="hover-term" data-title="Indecși B-Tree (Etapa 4)" data-desc="4 indecși B-Tree (inclusiv index compus rank_elo DESC, tara) testați pe 10.000+ înregistrări.">indecși B-Tree</span>
+                        și rapoarte parametrizate PDF, Excel și CSV.
                     </p>
+
+                    <div class="flex flex-wrap items-center gap-4 pt-2">
+                        <button type="button" onclick="focusLoginInput()" class="pill-pulse px-7 py-3.5 rounded-full bg-white text-black text-sm font-medium flex items-center gap-2.5">
+                            <span>Autentificare în Platformă</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                        </button>
+                        <a href="#bento-features" class="px-7 py-3.5 rounded-full border border-white/25 hover:border-emerald-400/60 hover:bg-white/[0.03] text-sm font-light text-[#EBEBEB] transition duration-300">
+                            Explorează Arhitectura
+                        </a>
+                    </div>
                 </div>
 
-                <!-- Mini Telemetrie Arhitectura -->
-                <div class="grid grid-cols-3 gap-3 mt-8 pt-6 border-t border-white/5">
-                    <div class="bg-black/40 border border-white/5 rounded-xl p-3.5 hover:border-orange-500/40 transition">
-                        <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Schema SQL</div>
-                        <div class="font-display text-2xl font-bold text-white mt-0.5">7 <span class="text-xs font-sans font-normal text-zinc-400">tabele</span></div>
-                        <div class="text-[11px] text-orange-400/90 mt-0.5 font-mono">4 B-Tree Indexes</div>
+                <!-- Right Column: Floating Glass Login + Parallax Abstract Telemetry Layers -->
+                <div class="lg:col-span-5 relative" id="hero-parallax-stage">
+                    <!-- Floating Abstract Layer Top-Right -->
+                    <div class="parallax-layer hidden sm:flex items-center gap-3 absolute -top-7 -right-4 z-20 px-4 py-2.5 rounded-full bg-black/70 backdrop-blur-md border border-white/15 shadow-2xl" data-depth="18">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span class="tech-label text-white/80">LIVE TICK // 3.0S SYNC</span>
                     </div>
-                    <div class="bg-black/40 border border-white/5 rounded-xl p-3.5 hover:border-orange-500/40 transition">
-                        <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Arhitectură</div>
-                        <div class="font-display text-2xl font-bold text-white mt-0.5">REST <span class="text-xs font-sans font-normal text-zinc-400">API</span></div>
-                        <div class="text-[11px] text-emerald-400/90 mt-0.5 font-mono">15 Endpoints</div>
+
+                    <!-- Main Glass Login Card (Shimmer + Spotlight) -->
+                    <div class="cyber-card shimmer-border p-8 md:p-10 shadow-2xl">
+                        <div class="flex items-start justify-between mb-7">
+                            <div>
+                                <div class="tech-label text-emerald-400 mb-2">REST AUTH GATEWAY</div>
+                                <h2 class="font-serif text-3xl tracking-tight text-white">Acces <em class="italic text-emerald-400">Securizat</em></h2>
+                            </div>
+                            <span class="tech-label px-3 py-1 rounded-full border border-white/10 text-white/50">POST</span>
+                        </div>
+
+                        <form onsubmit="executaLogin(event)" class="space-y-4">
+                            <div>
+                                <label class="tech-label text-white/45 block mb-2 pl-3">Username</label>
+                                <input id="login-username" type="text" required value="admin_cosmin" class="cyber-input w-full px-5 py-3 text-sm font-mono">
+                            </div>
+                            <div>
+                                <label class="tech-label text-white/45 block mb-2 pl-3">Parolă (Hash SHA-256)</label>
+                                <input id="login-password" type="password" required value="admin123" class="cyber-input w-full px-5 py-3 text-sm font-mono">
+                            </div>
+
+                            <div id="login-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-full px-4 py-2 text-center"></div>
+
+                            <button type="submit" class="pill-pulse w-full mt-2 py-3.5 rounded-full bg-white text-black text-sm font-medium hover:bg-emerald-50 transition flex items-center justify-center gap-2">
+                                <span>Conectare via /api/auth/login</span>
+                                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                            </button>
+                        </form>
+
+                        <!-- 3 Roluri Demo Selector -->
+                        <div class="mt-7 pt-6 border-t border-white/10">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="tech-label text-white/40">Conturi Demo (3 Roluri)</span>
+                                <span class="text-[10px] text-white/35">Hover pt. drepturi</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" onclick="completeazaCont('admin_cosmin', 'admin123')"
+                                    data-title="Rol: ADMIN (admin_cosmin)"
+                                    data-desc="Acces total: CREATE, READ, UPDATE, DELETE pe toate tabelele, Live Score, Load Test și Rapoarte."
+                                    class="hover-trigger rounded-full py-2 px-3 bg-white/[0.03] hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/50 text-[11px] font-tech tracking-wider text-white/80 hover:text-emerald-300 transition">
+                                    ADMIN
+                                </button>
+                                <button type="button" onclick="completeazaCont('org_faceit', 'org123')"
+                                    data-title="Rol: ORGANIZATOR (org_faceit)"
+                                    data-desc="Programează meciuri și actualizează scoruri oficiale. Fără drept de DELETE și fără editare echipe."
+                                    class="hover-trigger rounded-full py-2 px-3 bg-white/[0.03] hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/50 text-[11px] font-tech tracking-wider text-white/80 hover:text-emerald-300 transition">
+                                    ORG
+                                </button>
+                                <button type="button" onclick="completeazaCont('capitan_s1mple', 'jucator123')"
+                                    data-title="Rol: JUCĂTOR / CĂPITAN"
+                                    data-desc="Vizualizează datele și înscrie/editează echipe. Încercarea de modificare scor sau DELETE returnează 403 Forbidden."
+                                    class="hover-trigger rounded-full py-2 px-3 bg-white/[0.03] hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/50 text-[11px] font-tech tracking-wider text-white/80 hover:text-emerald-300 transition">
+                                    JUCĂTOR
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="bg-black/40 border border-white/5 rounded-xl p-3.5 hover:border-orange-500/40 transition">
-                        <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Progres Curs</div>
-                        <div class="font-display text-2xl font-bold text-white mt-0.5">0 → 5</div>
-                        <div class="text-[11px] text-sky-400/90 mt-0.5 font-mono">Complet &amp; Live</div>
+
+                    <!-- Floating Abstract Layer Bottom-Left -->
+                    <div class="parallax-layer hidden sm:flex items-center justify-between gap-4 absolute -bottom-7 -left-6 z-20 px-5 py-3 rounded-3xl bg-black/75 backdrop-blur-md border border-white/15 shadow-2xl" data-depth="-14">
+                        <div>
+                            <div class="tech-label text-emerald-400">B-TREE INDEX SPEED</div>
+                            <div class="font-mono text-xs text-white/80 mt-0.5">0.48 ms <span class="text-white/35">vs 18.4 ms</span></div>
+                        </div>
+                        <span class="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                            <svg class="w-4 h-4 animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        </span>
                     </div>
                 </div>
             </div>
+        </section>
 
-            <!-- Coloana Dreapta: Card Autentificare -->
-            <div class="lg:col-span-5 spotlight-card rounded-2xl p-8 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between mb-6">
-                        <div>
-                            <h2 class="font-display text-2xl font-bold text-white">Autentificare</h2>
-                            <p class="text-xs text-zinc-400 mt-0.5">
-                                Conectare securizată via <span class="hover-term font-mono text-[11px]" data-title="POST /api/auth/login" data-desc="Validează username-ul și parola în tabelul Utilizatori (hash SHA-256 în Oracle SQL) și emite token-ul de sesiune pentru rolul activ.">POST /api/auth/login</span>
-                            </p>
-                        </div>
-                        <div class="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center text-orange-500">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                        </div>
-                    </div>
-
-                    <form onsubmit="executaLogin(event)" class="space-y-4">
-                        <div>
-                            <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Username</label>
-                            <input id="login-username" type="text" required value="admin_cosmin" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Parolă</label>
-                            <input id="login-password" type="password" required value="admin123" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono">
-                        </div>
-
-                        <div id="login-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2"></div>
-
-                        <button type="submit" class="btn-primary w-full text-white font-display font-bold tracking-wide uppercase text-sm py-3 rounded-xl flex items-center justify-center gap-2">
-                            <span>Intră în Platformă</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-                        </button>
-                    </form>
+        <!-- 3-COLUMN BENTO FEATURE GRID (40px padding, rounded-3xl, Shimmer + Spotlight) -->
+        <section id="bento-features" class="py-24 border-t border-white/[0.06]">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="max-w-2xl mb-14 reveal">
+                    <div class="tech-label text-emerald-400 mb-3">SISTEM MODULAR // REST &amp; SQL</div>
+                    <h2 class="font-serif text-4xl md:text-5xl tracking-tight text-white">
+                        Arhitectură concepută pentru <em class="italic text-emerald-400">performanță</em>.
+                    </h2>
                 </div>
 
-                <!-- Selectare rapida cont demo cu hover info pe fiecare rol -->
-                <div class="mt-6 pt-5 border-t border-white/5">
-                    <div class="flex items-center justify-between mb-2.5">
-                        <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Acces Rapid Demo (3 Roluri)</span>
-                        <span class="text-[10px] text-zinc-500">Hover pentru permisiuni</span>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Card 1 -->
+                    <div class="cyber-card shimmer-border p-10 reveal" style="transition-delay: 0ms;">
+                        <div class="bento-icon-wrap w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center text-white/80 mb-8">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        </div>
+                        <div class="tech-label text-white/40 mb-2">ETAPA 3 • RBAC</div>
+                        <h3 class="font-serif text-2xl text-white mb-3">API Separabil &amp; 3 Roluri</h3>
+                        <p class="text-white/40 text-sm leading-relaxed font-light">
+                            Toate operațiile CRUD trec prin stratul dedicat <code class="text-white/70 font-mono text-xs">api.js</code> cu coduri HTTP reale (<span class="text-emerald-400/90">200, 201, 403</span>) și pagini izolate după login.
+                        </p>
                     </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button type="button" onclick="completeazaCont('admin_cosmin', 'admin123')"
-                            data-title="Rol: ADMIN (admin_cosmin)"
-                            data-desc="Acces total: CREATE, READ, UPDATE, DELETE pe toate tabelele, control Live Score, Load Test și Export Rapoarte."
-                            class="hover-trigger group bg-black/50 hover:bg-orange-500/15 border border-white/10 hover:border-orange-500/50 rounded-xl py-2.5 px-2 text-center transition">
-                            <div class="font-display text-xs font-bold text-orange-400 group-hover:text-orange-300">ADMIN</div>
-                            <div class="text-[10px] font-mono text-zinc-500 mt-0.5 truncate">admin_cosmin</div>
-                        </button>
-                        <button type="button" onclick="completeazaCont('org_faceit', 'org123')"
-                            data-title="Rol: ORGANIZATOR (org_faceit)"
-                            data-desc="Poate programa meciuri, porni Live Auto-Score și actualiza scoruri oficiale. Fără drept de DELETE și fără editare echipe."
-                            class="hover-trigger group bg-black/50 hover:bg-amber-500/15 border border-white/10 hover:border-amber-500/50 rounded-xl py-2.5 px-2 text-center transition">
-                            <div class="font-display text-xs font-bold text-amber-400 group-hover:text-amber-300">ORGANIZATOR</div>
-                            <div class="text-[10px] font-mono text-zinc-500 mt-0.5 truncate">org_faceit</div>
-                        </button>
-                        <button type="button" onclick="completeazaCont('capitan_s1mple', 'jucator123')"
-                            data-title="Rol: JUCĂTOR / CĂPITAN"
-                            data-desc="Poate vizualiza clasamentul și înscrie/edita echipe. Fără drept de modificare scoruri oficiale și fără DELETE (403 Forbidden)."
-                            class="hover-trigger group bg-black/50 hover:bg-sky-500/15 border border-white/10 hover:border-sky-500/50 rounded-xl py-2.5 px-2 text-center transition">
-                            <div class="font-display text-xs font-bold text-sky-400 group-hover:text-sky-300">JUCĂTOR</div>
-                            <div class="text-[10px] font-mono text-zinc-500 mt-0.5 truncate">capitan_s1mple</div>
-                        </button>
+
+                    <!-- Card 2 -->
+                    <div class="cyber-card shimmer-border p-10 reveal" style="transition-delay: 120ms;">
+                        <div class="bento-icon-wrap w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center text-white/80 mb-8">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        </div>
+                        <div class="tech-label text-white/40 mb-2">LIVE ENGINE • MR12</div>
+                        <h3 class="font-serif text-2xl text-white mb-3">Actualizare Automată Scoruri</h3>
+                        <p class="text-white/40 text-sm leading-relaxed font-light">
+                            Endpoint-ul automat <code class="text-white/70 font-mono text-xs">/api/live/tick</code> avansează scorurile la 3 secunde și declanșează automat trigger-ul de recalculare ELO la 13 runde.
+                        </p>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="cyber-card shimmer-border p-10 reveal" style="transition-delay: 240ms;">
+                        <div class="bento-icon-wrap w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center text-white/80 mb-8">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                        <div class="tech-label text-white/40 mb-2">ETAPELE 4 &amp; 5</div>
+                        <h3 class="font-serif text-2xl text-white mb-3">Indecși B-Tree &amp; Rapoarte</h3>
+                        <p class="text-white/40 text-sm leading-relaxed font-light">
+                            Benchmark live pe 10.000 de jucători (<span class="text-emerald-400/90">O(log N)</span>) și export parametrizat cu indicatori KPI în PDF, Excel cu 4 foi și CSV UTF-8.
+                        </p>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
+
+        <!-- CTA SECTION (Massive Serif Gradient Text + Centered Pulse Pill) -->
+        <section id="cta-access" class="py-28 border-t border-white/[0.06] text-center">
+            <div class="max-w-4xl mx-auto px-6 reveal">
+                <div class="tech-label text-emerald-400 mb-4">BAZE DE DATE AVANSATE • PROIECT COMPLET</div>
+                <h2 class="font-serif text-5xl sm:text-6xl md:text-7xl tracking-tighter leading-[0.95] gradient-text-anim mb-8">
+                    Pregătit pentru prezentarea finală.
+                </h2>
+                <button type="button" onclick="focusLoginAdmin()" class="pill-pulse px-10 py-4 rounded-full bg-white text-black text-sm font-medium inline-flex items-center gap-3">
+                    <span>Deschide Consola ca Administrator</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+            </div>
+        </section>
     </div>
 
     <!-- ============================================================ -->
-    <!-- APLICATIA PRINCIPALA (DUPA LOGIN) - 5 PAGINI SEPARATE        -->
+    <!-- APLICATIA PRINCIPALA (DUPA LOGIN) - 5 PAGINI CYBER SERIF     -->
     <!-- ============================================================ -->
-    <div id="app-shell" class="hidden min-h-screen flex-col pb-12">
+    <div id="app-shell" class="hidden relative z-10 min-h-screen flex-col pb-16">
 
-        <!-- Bara de Navigatie Glassmorphism -->
-        <nav class="bg-[#0c0e13]/85 backdrop-blur-xl border-b border-white/[0.07] sticky top-0 z-40">
-            <div class="max-w-7xl mx-auto px-4 md:px-6 h-16 flex justify-between items-center gap-3">
-                <div class="flex items-center gap-6 overflow-x-auto no-scrollbar">
-                    <div class="brand-logo font-display text-xl font-bold text-white shrink-0">
-                        <span class="text-orange-500">ESPORTS</span><span class="brand-slash">//</span><span>ARENA</span>
-                    </div>
-
-                    <div class="flex items-center gap-1 text-xs font-medium shrink-0">
-                        <button onclick="schimbaPagina('meciuri')" id="nav-meciuri" class="nav-item px-3.5 py-2 rounded-lg flex items-center gap-2">
-                            <span class="relative flex h-2 w-2">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-                            </span>
-                            <span>Meciuri Live</span>
-                            <span id="live-count-pill" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-400">1</span>
-                        </button>
-
-                        <button onclick="schimbaPagina('echipe')" id="nav-echipe" class="nav-item px-3.5 py-2 rounded-lg flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            <span>Echipe</span>
-                        </button>
-
-                        <button onclick="schimbaPagina('jucatori')" id="nav-jucatori" class="nav-item px-3.5 py-2 rounded-lg flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                            <span>Jucători</span>
-                        </button>
-
-                        <button onclick="schimbaPagina('performanta')" id="nav-performanta" class="nav-item px-3.5 py-2 rounded-lg flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                            <span>Performanță</span>
-                        </button>
-
-                        <button onclick="schimbaPagina('rapoarte')" id="nav-rapoarte" class="nav-item px-3.5 py-2 rounded-lg flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            <span>Rapoarte</span>
-                        </button>
-                    </div>
+        <!-- FIXED NAVBAR (App) -->
+        <header id="app-navbar" class="cyber-nav fixed top-0 left-0 right-0 z-40">
+            <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-4">
+                <div class="logo-group flex items-center gap-3 shrink-0 cursor-pointer" onclick="schimbaPagina('meciuri')">
+                    <span class="logo-icon-box w-9 h-9 rounded-xl bg-white text-black flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+                    </span>
+                    <span class="font-serif text-xl tracking-tight text-white hidden sm:inline">Esports <em class="italic text-emerald-400">Arena</em></span>
                 </div>
 
+                <!-- Center Nav Links (1px emerald underline on hover/active) -->
+                <nav class="flex items-center gap-5 md:gap-7 text-xs font-medium overflow-x-auto py-2">
+                    <button onclick="schimbaPagina('meciuri')" id="nav-meciuri" class="emerald-link shrink-0">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Meciuri Live</span>
+                        <span id="live-count-pill" class="font-mono text-[10px] text-emerald-400">(1)</span>
+                    </button>
+                    <button onclick="schimbaPagina('echipe')" id="nav-echipe" class="emerald-link shrink-0">Echipe</button>
+                    <button onclick="schimbaPagina('jucatori')" id="nav-jucatori" class="emerald-link shrink-0">Jucători</button>
+                    <button onclick="schimbaPagina('performanta')" id="nav-performanta" class="emerald-link shrink-0">Performanță</button>
+                    <button onclick="schimbaPagina('rapoarte')" id="nav-rapoarte" class="emerald-link shrink-0">Rapoarte</button>
+                </nav>
+
+                <!-- Right Session Pill + Logout -->
                 <div class="flex items-center gap-2.5 shrink-0">
-                    <div id="badge-user" class="hover-trigger cursor-help px-3 py-1.5 rounded-lg bg-orange-500/10 border border-orange-500/30 text-orange-300 text-xs font-mono font-semibold flex items-center gap-2"></div>
-                    <button onclick="deconectare()" class="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-red-500/15 border border-white/10 hover:border-red-500/40 text-xs font-medium text-zinc-300 hover:text-red-300 transition flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                        <span class="hidden sm:inline">Logout</span>
+                    <div id="badge-user" class="hover-trigger cursor-help hidden md:flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.04] border border-white/15 text-xs font-mono text-white/85"></div>
+                    <button onclick="deconectare()" class="px-4 py-1.5 rounded-full border border-white/20 hover:border-emerald-400/60 text-xs text-white/75 hover:text-white transition">
+                        Logout
                     </button>
                 </div>
             </div>
-        </nav>
+        </header>
 
-        <!-- Continutul Paginii Active -->
-        <main class="max-w-7xl w-full mx-auto px-4 md:px-6 py-7 flex-1">
+        <!-- MAIN WORKSPACE -->
+        <main class="max-w-7xl w-full mx-auto px-6 pt-28 pb-10 flex-1">
 
             <!-- ======================================================== -->
             <!-- PAGINA 1: MECIURI & LIVE AUTO-SCORE                      -->
             <!-- ======================================================== -->
-            <div id="page-meciuri" class="page-section space-y-6">
-                <!-- Banner Live Engine -->
-                <div class="spotlight-card rounded-2xl p-5 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div id="page-meciuri" class="page-section space-y-8">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 pb-6 border-b border-white/[0.08]">
                     <div>
-                        <div class="flex flex-wrap items-center gap-3">
-                            <h2 class="font-display text-2xl font-bold text-white tracking-tight">Matchroom &amp; Live Score Feed</h2>
-                            <span id="live-status-pill" class="inline-flex items-center gap-1.5 text-[11px] font-mono bg-red-500/15 border border-red-500/35 text-red-400 px-2.5 py-0.5 rounded-full font-semibold">
-                                <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                                AUTO-TICK: 3s
-                            </span>
+                        <div class="inline-flex items-center gap-2 mb-3">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="live-status-pill" class="tech-label text-emerald-400">AUTO-TICK ENGINE // 3.0S ACTIVE</span>
                         </div>
-                        <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                            Motorul apelează automat
-                            <span class="hover-term font-mono" data-title="Endpoint Live Auto-Score" data-desc="Simulează desfășurarea rundelor pe server (oglindind procedura Oracle proc_actualizare_automata_scor) și persistă scorul în baza de date.">POST /api/live/tick</span>
-                            la fiecare 3 secunde pentru partidele în desfășurare (<span class="hover-term" data-title="Regulament CS2 MR12" data-desc="Prima echipă care atinge 13 runde câștigă meciul. Trigger-ul blochează scorurile de egalitate la finalizare.">format MR12</span>).
-                            La finalizare, <span class="hover-term" data-title="Trigger Recalculare ELO" data-desc="Câștigătorii primesc automat +25 ELO per jucător, iar echipa învinsă pierde -20 ELO (minim 0). Clasamentul se reordonează instant.">ELO-ul se recalculează</span> automat.
-                            <span class="text-zinc-500">Pune cursorul pe numele echipelor pentru statistici.</span>
+                        <h1 class="font-serif text-4xl md:text-6xl font-light tracking-tighter text-white leading-[0.95]">
+                            Meciuri &amp; Scor <em class="italic text-emerald-400">Automat</em>.
+                        </h1>
+                        <p class="text-white/45 text-sm font-light mt-3 max-w-2xl">
+                            API-ul execută <span class="hover-term font-mono text-xs" data-title="POST /api/live/tick" data-desc="Oglindește procedura Oracle proc_actualizare_automata_scor. Actualizează automat scorul meciurilor live și declanșează recalcularea ELO (+25 / -20) la 13 runde.">POST /api/live/tick</span>
+                            la 3 secunde în format <span class="hover-term" data-title="Regulament MR12" data-desc="Prima echipă care atinge 13 runde câștigă partida; egalitatea la finalizare este blocată de trigger.">MR12</span>.
+                            Pune cursorul pe numele echipelor pentru profilul de telemetrie.
                         </p>
                     </div>
-                    <button id="btn-toggle-auto" onclick="toggleAutoScore()" class="shrink-0 px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-white transition flex items-center gap-2">
-                        <svg class="w-3.5 h-3.5 text-orange-400" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
-                        <span>Oprește Auto-Update</span>
+                    <button id="btn-toggle-auto" onclick="toggleAutoScore()" class="px-6 py-3 rounded-full border border-white/20 hover:border-emerald-400/60 bg-white/[0.02] text-xs font-medium text-white transition shrink-0">
+                        Oprește Auto-Update
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                     <!-- Lista Meciuri -->
-                    <div class="lg:col-span-8 space-y-3">
-                        <div class="flex items-center justify-between px-1">
-                            <h3 class="text-xs font-mono uppercase tracking-wider text-zinc-400">Partide Active &amp; Istoric (<span class="text-orange-400">/api/meciuri</span>)</h3>
-                            <span class="text-[11px] text-zinc-500">Hover pe echipă pentru profil rapid</span>
+                    <div class="lg:col-span-8 space-y-4">
+                        <div class="flex justify-between items-center px-2">
+                            <span class="tech-label text-white/45">LIVE FEED &amp; ISTORIC (/API/MECIURI)</span>
+                            <span class="tech-label text-emerald-400/75">HOVER PE ECHIPĂ</span>
                         </div>
-                        <div id="lista-meciuri" class="space-y-3"></div>
+                        <div id="lista-meciuri" class="space-y-4"></div>
                     </div>
 
                     <!-- Formular Creare Meci -->
-                    <div class="lg:col-span-4 spotlight-card rounded-2xl p-6 h-fit">
-                        <div class="flex items-center justify-between mb-1">
-                            <h3 class="font-display text-lg font-bold text-white">Programează Meci</h3>
-                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-orange-500/15 text-orange-400 border border-orange-500/25">POST</span>
+                    <div class="lg:col-span-4 cyber-card shimmer-border p-8">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="tech-label text-emerald-400">POST /API/MECIURI</span>
+                            <span class="tech-label text-white/35">ADMIN / ORG</span>
                         </div>
-                        <p class="text-xs text-zinc-400 mb-5">
-                            Permis pentru <span class="hover-term" data-title="Constrângere RBAC" data-desc="Rolul JUCĂTOR primește 403 Forbidden dacă încearcă să programeze meciuri oficiale.">ADMIN / ORGANIZATOR</span> cu validare
-                            <span class="hover-term font-mono text-[11px]" data-title="Constrângere CHECK SQL" data-desc="chk_echipe_diferite (id_echipa1 != id_echipa2) blochează crearea unui meci între aceeași echipă.">CHECK</span>.
-                        </p>
+                        <h3 class="font-serif text-2xl text-white mb-6">Programează <em class="italic text-emerald-400">Meci</em></h3>
 
-                        <div class="space-y-4 text-sm">
+                        <div class="space-y-4">
                             <div>
-                                <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Denumire Rundă</label>
-                                <input id="inp-runda" type="text" value="Sferturi de Finală" placeholder="ex: Semifinala 2" class="pro-input w-full rounded-xl px-3 py-2 text-sm">
+                                <label class="tech-label text-white/45 block mb-2 pl-3">Rundă</label>
+                                <input id="inp-runda" type="text" value="Sferturi de Finală" class="cyber-input w-full px-4 py-2.5 text-sm">
                             </div>
-
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Echipa 1</label>
-                                    <select id="sel-meci-e1" class="pro-input w-full rounded-xl px-2.5 py-2 text-xs"></select>
+                                    <label class="tech-label text-white/45 block mb-2 pl-3">Echipa 1</label>
+                                    <select id="sel-meci-e1" class="cyber-input w-full px-3 py-2.5 text-xs"></select>
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Echipa 2</label>
-                                    <select id="sel-meci-e2" class="pro-input w-full rounded-xl px-2.5 py-2 text-xs"></select>
+                                    <label class="tech-label text-white/45 block mb-2 pl-3">Echipa 2</label>
+                                    <select id="sel-meci-e2" class="cyber-input w-full px-3 py-2.5 text-xs"></select>
                                 </div>
                             </div>
-
-                            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-black/35 border border-white/5 cursor-pointer hover:border-orange-500/30 transition">
-                                <input id="chk-start-live" type="checkbox" checked class="w-4 h-4 accent-orange-500 rounded">
-                                <span class="text-xs text-zinc-300">Pornește direct în modul <strong class="text-red-400">LIVE Auto-Score</strong></span>
+                            <label class="flex items-center gap-3 px-4 py-3 rounded-full bg-white/[0.02] border border-white/10 cursor-pointer hover:border-emerald-400/40 transition">
+                                <input id="chk-start-live" type="checkbox" checked class="accent-emerald-500">
+                                <span class="text-xs text-white/75">Pornește direct <span class="text-emerald-400">LIVE Auto-Score</span></span>
                             </label>
-
-                            <button onclick="adaugaMeci()" class="btn-primary w-full text-white font-display font-bold uppercase tracking-wider text-xs py-3 rounded-xl">
+                            <button onclick="adaugaMeci()" class="pill-pulse w-full py-3.5 rounded-full bg-white text-black text-xs font-semibold tracking-wide">
                                 + Creează Meci Oficial
                             </button>
                         </div>
@@ -547,65 +674,67 @@
             <!-- ======================================================== -->
             <!-- PAGINA 2: ECHIPE (CRUD)                                  -->
             <!-- ======================================================== -->
-            <div id="page-echipe" class="page-section hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-8 spotlight-card rounded-2xl p-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-                        <div>
-                            <h2 class="font-display text-2xl font-bold text-white">Clasament &amp; Gestiune Echipe</h2>
-                            <p class="text-xs text-zinc-400 mt-0.5">
-                                Date agregate din <span class="hover-term font-mono" data-title="Vedere SQL V_Clasament_Echipe" data-desc="Calculează dinamic ELO-ul mediu (AVG) al membrilor echipei și numărul total de victorii (COUNT), fără stocare redundantă.">GET /api/echipe</span> • Ordonate după ELO mediu.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-sm">
-                            <thead>
-                                <tr class="border-b border-white/10 text-zinc-500 font-mono uppercase text-[11px]">
-                                    <th class="py-3 px-3"># / ID</th>
-                                    <th class="py-3 px-3">Echipă</th>
-                                    <th class="py-3 px-3">Căpitan</th>
-                                    <th class="py-3 px-3 text-center">Nivel / ELO</th>
-                                    <th class="py-3 px-3 text-center">Victorii</th>
-                                    <th class="py-3 px-3 text-right">Operații CRUD</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabel-echipe" class="divide-y divide-white/[0.05]"></tbody>
-                        </table>
-                    </div>
+            <div id="page-echipe" class="page-section hidden space-y-8">
+                <div class="pb-6 border-b border-white/[0.08]">
+                    <div class="tech-label text-emerald-400 mb-3">ETAPA 2 // OPERAȚII CRUD &amp; V_CLASAMENT_ECHIPE</div>
+                    <h1 class="font-serif text-4xl md:text-6xl font-light tracking-tighter text-white leading-[0.95]">
+                        Clasament <em class="italic text-emerald-400">Echipe</em>.
+                    </h1>
                 </div>
 
-                <div class="lg:col-span-4 spotlight-card rounded-2xl p-6 h-fit">
-                    <div class="flex items-center justify-between mb-1">
-                        <h3 class="font-display text-lg font-bold text-white">Înscrie Echipă Nouă</h3>
-                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-orange-500/15 text-orange-400 border border-orange-500/25">CREATE</span>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    <div class="lg:col-span-8 cyber-card shimmer-border p-8">
+                        <div class="flex justify-between items-center mb-6">
+                            <span class="tech-label text-white/50">GET / PUT / DELETE /API/ECHIPE</span>
+                            <span class="tech-label text-emerald-400">SORTARE ELO DESC</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-white/10">
+                                        <th class="tech-label text-white/40 py-3.5 px-3">Rank</th>
+                                        <th class="tech-label text-white/40 py-3.5 px-3">Echipă</th>
+                                        <th class="tech-label text-white/40 py-3.5 px-3">Căpitan</th>
+                                        <th class="tech-label text-white/40 py-3.5 px-3 text-center">ELO Mediu</th>
+                                        <th class="tech-label text-white/40 py-3.5 px-3 text-center">Victorii</th>
+                                        <th class="tech-label text-white/40 py-3.5 px-3 text-right">Acțiuni</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabel-echipe" class="divide-y divide-white/[0.05] text-sm"></tbody>
+                            </table>
+                        </div>
                     </div>
-                    <p class="text-xs text-zinc-400 mb-5">
-                        Creează simultan echipa și jucătorul căpitan (<span class="hover-term" data-title="Permisiuni CREATE Echipe" data-desc="Disponibil pentru rolurile ADMIN și JUCĂTOR / CĂPITAN. Rolul ORGANIZATOR are această rută blocată.">ADMIN / JUCĂTOR</span>).
-                    </p>
 
-                    <div class="space-y-4 text-sm">
-                        <div>
-                            <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Nume Echipă</label>
-                            <input id="inp-nume-echipa" type="text" placeholder="ex: Galati Titans" class="pro-input w-full rounded-xl px-3 py-2 text-sm">
+                    <div class="lg:col-span-4 cyber-card shimmer-border p-8">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="tech-label text-emerald-400">POST /API/ECHIPE</span>
+                            <span class="tech-label text-white/35">ADMIN / JUCĂTOR</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
+                        <h3 class="font-serif text-2xl text-white mb-6">Înscrie <em class="italic text-emerald-400">Echipă</em></h3>
+
+                        <div class="space-y-4">
                             <div>
-                                <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Tag (Max 5)</label>
-                                <input id="inp-tag" type="text" placeholder="GLT" maxlength="5" class="pro-input w-full rounded-xl px-3 py-2 text-sm font-mono uppercase">
+                                <label class="tech-label text-white/45 block mb-2 pl-3">Nume Echipă</label>
+                                <input id="inp-nume-echipa" type="text" placeholder="ex: Galati Titans" class="cyber-input w-full px-4 py-2.5 text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="tech-label text-white/45 block mb-2 pl-3">Tag</label>
+                                    <input id="inp-tag" type="text" placeholder="GLT" maxlength="5" class="cyber-input w-full px-4 py-2.5 text-sm font-mono uppercase">
+                                </div>
+                                <div>
+                                    <label class="tech-label text-white/45 block mb-2 pl-3">ELO Inițial</label>
+                                    <input id="inp-elo" type="number" value="2050" class="cyber-input w-full px-4 py-2.5 text-sm font-mono">
+                                </div>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">ELO Inițial</label>
-                                <input id="inp-elo" type="number" value="2050" class="pro-input w-full rounded-xl px-3 py-2 text-sm font-mono">
+                                <label class="tech-label text-white/45 block mb-2 pl-3">Căpitan</label>
+                                <input id="inp-capitan" type="text" placeholder="ex: Cosmin_GL" class="cyber-input w-full px-4 py-2.5 text-sm">
                             </div>
+                            <button onclick="adaugaEchipa()" class="pill-pulse w-full py-3.5 rounded-full bg-white text-black text-xs font-semibold tracking-wide">
+                                + Inserează Echipă
+                            </button>
                         </div>
-                        <div>
-                            <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Nickname Căpitan</label>
-                            <input id="inp-capitan" type="text" placeholder="ex: Cosmin_GL" class="pro-input w-full rounded-xl px-3 py-2 text-sm">
-                        </div>
-                        <button onclick="adaugaEchipa()" class="btn-primary w-full text-white font-display font-bold uppercase tracking-wider text-xs py-3 rounded-xl">
-                            + Inserează Echipă
-                        </button>
                     </div>
                 </div>
             </div>
@@ -613,113 +742,166 @@
             <!-- ======================================================== -->
             <!-- PAGINA 3: JUCATORI                                       -->
             <!-- ======================================================== -->
-            <div id="page-jucatori" class="page-section hidden spotlight-card rounded-2xl p-6">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+            <div id="page-jucatori" class="page-section hidden space-y-8">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 pb-6 border-b border-white/[0.08]">
                     <div>
-                        <div class="flex items-center gap-3">
-                            <h2 class="font-display text-2xl font-bold text-white">Registru Jucători</h2>
-                            <span id="jucatori-count-header" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-zinc-300">6</span>
-                        </div>
-                        <p class="text-xs text-zinc-400 mt-1">
-                            Interogare optimizată prin indexul <span class="hover-term font-mono" data-title="Index Compus B-Tree" data-desc="CREATE INDEX idx_jucatori_elo_tara ON Jucatori(rank_elo DESC, tara) — accelerează filtrarea și sortarea liderilor pe țări.">idx_jucatori_elo_tara</span>. Pune cursorul pe nickname pentru detalii jucător.
-                        </p>
+                        <div class="tech-label text-emerald-400 mb-3">INDEXAT VIA IDX_JUCATORI_ELO_TARA</div>
+                        <h1 class="font-serif text-4xl md:text-6xl font-light tracking-tighter text-white leading-[0.95]">
+                            Registru <em class="italic text-emerald-400">Jucători</em>.
+                        </h1>
                     </div>
-
-                    <div class="relative w-full sm:w-72">
-                        <svg class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        <input id="cauta-jucator" oninput="randeazaJucatori()" type="text" placeholder="Filtrează nickname sau țară..." class="pro-input w-full rounded-xl pl-9 pr-3 py-2 text-xs">
+                    <div class="flex items-center gap-3 w-full md:w-auto">
+                        <span id="jucatori-count-header" class="tech-label px-4 py-2 rounded-full bg-white/[0.03] border border-white/10 text-emerald-400 shrink-0">6</span>
+                        <input id="cauta-jucator" oninput="randeazaJucatori()" type="text" placeholder="Filtrează nickname sau țară..." class="cyber-input w-full md:w-72 px-5 py-2.5 text-xs">
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead>
-                            <tr class="border-b border-white/10 text-zinc-500 font-mono uppercase text-[11px]">
-                                <th class="py-3 px-3">ID</th>
-                                <th class="py-3 px-3">Jucător</th>
-                                <th class="py-3 px-3">Țară</th>
-                                <th class="py-3 px-3">Echipă</th>
-                                <th class="py-3 px-3">Rol CS2</th>
-                                <th class="py-3 px-3">Level / ELO</th>
-                                <th class="py-3 px-3 text-right">Acțiune</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabel-jucatori" class="divide-y divide-white/[0.05]"></tbody>
-                    </table>
+                <div class="cyber-card shimmer-border p-8">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-white/10">
+                                    <th class="tech-label text-white/40 py-3.5 px-3">ID</th>
+                                    <th class="tech-label text-white/40 py-3.5 px-3">Jucător</th>
+                                    <th class="tech-label text-white/40 py-3.5 px-3">Țară</th>
+                                    <th class="tech-label text-white/40 py-3.5 px-3">Echipă</th>
+                                    <th class="tech-label text-white/40 py-3.5 px-3">Rol CS2</th>
+                                    <th class="tech-label text-white/40 py-3.5 px-3">Nivel / ELO</th>
+                                    <th class="tech-label text-white/40 py-3.5 px-3 text-right">Acțiune</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabel-jucatori" class="divide-y divide-white/[0.05] text-sm"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
             <!-- ======================================================== -->
-            <!-- PAGINA 4: PERFORMANTA & LOAD TEST (ETAPA 4)              -->
+            <!-- PAGINA 4: BENCHMARK TABLE & LOAD TEST (ETAPA 4)          -->
             <!-- ======================================================== -->
-            <div id="page-performanta" class="page-section hidden space-y-6">
-                <div class="spotlight-card rounded-2xl p-6">
-                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-6 border-b border-white/[0.06]">
-                        <div>
-                            <div class="flex flex-wrap items-center gap-3">
-                                <h2 class="font-display text-2xl font-bold text-white">Performanță: Indecși B-Tree &amp; Load Test</h2>
-                                <span id="badge-volum-date" class="text-xs font-mono bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 px-2.5 py-0.5 rounded-full">6 înregistrări</span>
-                            </div>
-                            <p class="text-xs text-zinc-400 mt-1.5">
-                                Compară execuția interogării <code class="text-zinc-200 font-mono">WHERE tara = 'Romania' AND rank_elo &gt;= 2200</code>:
-                                <span class="hover-term" data-title="FULL TABLE SCAN — O(N)" data-desc="Fără index, SGBD-ul citește secvențial fiecare bloc de date din tabel. Timpul crește liniar odată cu volumul de date.">FULL TABLE SCAN</span>
-                                vs.
-                                <span class="hover-term" data-title="INDEX RANGE SCAN — O(log N)" data-desc="Cu arborele echilibrat B-Tree (idx_jucatori_elo_tara), baza de date sare direct la cheia căutată și se oprește imediat ce iese din interval.">INDEX RANGE SCAN</span>.
-                            </p>
+            <div id="page-performanta" class="page-section hidden space-y-8">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6 pb-6 border-b border-white/[0.08]">
+                    <div>
+                        <div class="inline-flex items-center gap-2 mb-3">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="badge-volum-date" class="tech-label text-emerald-400">6 ÎNREGISTRĂRI ACTIVE</span>
                         </div>
+                        <h1 class="font-serif text-4xl md:text-6xl font-light tracking-tighter text-white leading-[0.95]">
+                            Benchmark <em class="italic text-emerald-400">B-Tree</em>.
+                        </h1>
+                        <p class="text-white/45 text-sm font-light mt-3 max-w-2xl">
+                            Testează performanța interogării pe 10.000+ jucători comparând
+                            <span class="hover-term" data-title="FULL TABLE SCAN — O(N)" data-desc="Parcurgere secvențială bloc cu bloc a tuturor înregistrărilor fără suport de index.">FULL TABLE SCAN</span>
+                            cu
+                            <span class="hover-term" data-title="INDEX RANGE SCAN — O(log N)" data-desc="Acces logaritmic direct prin arborele B-Tree idx_jucatori_elo_tara (rank_elo DESC, tara).">INDEX RANGE SCAN</span>.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="genereazaLoadTest()" class="pill-pulse px-6 py-3 rounded-full bg-white text-black text-xs font-semibold">
+                            1. Generează 10.000 Jucători
+                        </button>
+                        <button onclick="ruleazaBenchmark()" class="px-6 py-3 rounded-full border border-emerald-500/45 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-medium transition">
+                            2. Rulează Benchmark
+                        </button>
+                        <button onclick="reseteazaDB()" class="px-5 py-3 rounded-full border border-white/15 hover:border-white/35 text-white/60 hover:text-white text-xs transition">
+                            Reset DB
+                        </button>
+                    </div>
+                </div>
 
-                        <div class="flex flex-wrap gap-2">
-                            <button onclick="genereazaLoadTest()" class="btn-primary text-white text-xs font-display font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl">
-                                1. Generează 10.000 Jucători
-                            </button>
-                            <button onclick="ruleazaBenchmark()" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-4 py-2.5 rounded-xl transition">
-                                2. Rulează Benchmark
-                            </button>
-                            <button onclick="reseteazaDB()" class="bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-zinc-400 hover:text-white text-xs px-3.5 py-2.5 rounded-xl transition">
-                                Resetează DB
-                            </button>
+                <!-- CYBER SERIF BENCHMARK TABLE (Space Grotesk 10px headers, alternating white/emerald, Count-up, Pulsating Checks) -->
+                <div class="cyber-card shimmer-border p-8 md:p-10">
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+                        <div>
+                            <div class="tech-label text-white/40 mb-1">ANALIZĂ COMPARATIVĂ PLAN DE EXECUȚIE</div>
+                            <h2 class="font-serif text-2xl text-white">Metrici Interogare <code class="font-mono text-sm text-emerald-400">WHERE tara='Romania' AND elo&gt;=2200</code></h2>
+                        </div>
+                        <div id="rezultat-accelerare" class="px-4 py-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 font-mono text-xs text-emerald-400">
+                            Așteptare rulare benchmark
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6 text-xs">
-                        <div class="bg-black/40 border border-white/5 rounded-xl p-5">
-                            <div class="flex justify-between items-center text-zinc-400 font-medium">
-                                <span>Fără Index</span>
-                                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-red-500/15 text-red-400">FULL TABLE SCAN</span>
-                            </div>
-                            <div id="timp-fara-index" class="font-mono text-3xl font-bold text-red-400 mt-3">-- ms</div>
-                            <div class="w-full bg-zinc-900 h-2 rounded-full mt-4 overflow-hidden">
-                                <div id="bara-fara-index" class="bg-gradient-to-r from-red-600 to-red-400 h-full w-0 transition-all duration-700 rounded-full"></div>
-                            </div>
-                            <p class="text-[11px] text-zinc-500 mt-2.5">Complexitate liniară <code class="text-zinc-300">O(N)</code> — verifică fiecare rând.</p>
-                        </div>
-
-                        <div class="bg-black/40 border border-white/5 rounded-xl p-5">
-                            <div class="flex justify-between items-center text-zinc-400 font-medium">
-                                <span>Cu Index B-Tree</span>
-                                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">INDEX RANGE SCAN</span>
-                            </div>
-                            <div id="timp-cu-index" class="font-mono text-3xl font-bold text-emerald-400 mt-3">-- ms</div>
-                            <div class="w-full bg-zinc-900 h-2 rounded-full mt-4 overflow-hidden">
-                                <div id="bara-cu-index" class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full w-0 transition-all duration-700 rounded-full"></div>
-                            </div>
-                            <p class="text-[11px] text-zinc-500 mt-2.5">Complexitate logaritmică <code class="text-zinc-300">O(log N)</code> — acces direct pe cheie.</p>
-                        </div>
-
-                        <div class="bg-black/40 border border-white/5 rounded-xl p-5 flex flex-col justify-between">
-                            <div>
-                                <div class="text-zinc-400 font-medium mb-2.5">Indecși definiți în Oracle SQL:</div>
-                                <ul class="space-y-1.5 font-mono text-[11px] text-zinc-300">
-                                    <li class="hover-term block border-0" data-title="idx_jucatori_elo_tara" data-desc="ON Jucatori(rank_elo DESC, tara) — optimizează clasamentele naționale și filtrările după ELO.">• <span class="text-emerald-400">idx_jucatori_elo_tara</span></li>
-                                    <li class="hover-term block border-0" data-title="idx_meciuri_turneu_status" data-desc="ON Meciuri(id_turneu, status_meci) — accelerează extragerea meciurilor live sau finalizate dintr-un turneu.">• <span class="text-emerald-400">idx_meciuri_turneu_status</span></li>
-                                    <li class="hover-term block border-0" data-title="idx_membri_jucator" data-desc="ON Membri_Echipa(id_jucator) — elimină scanarea completă la JOIN-ul pentru calculul ELO-ului de echipă.">• <span class="text-emerald-400">idx_membri_jucator</span></li>
-                                    <li class="hover-term block border-0" data-title="idx_utilizatori_rol" data-desc="ON Utilizatori(rol) — accelerează auditul și verificarea permisiunilor pe roluri.">• <span class="text-emerald-400">idx_utilizatori_rol</span></li>
-                                </ul>
-                            </div>
-                            <div id="rezultat-accelerare" class="pt-3 mt-3 border-t border-white/5 font-mono text-xs font-bold text-orange-400">
-                                Rulează testul pentru a măsura accelerarea
-                            </div>
-                        </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-white/[0.08]">
+                                    <th class="tech-label text-white/40 py-4 px-4">Strategie / Index</th>
+                                    <th class="tech-label text-white/40 py-4 px-4">Plan Execuție</th>
+                                    <th class="tech-label text-white/40 py-4 px-4">Complexitate</th>
+                                    <th class="tech-label text-white/40 py-4 px-4">Timp Execuție</th>
+                                    <th class="tech-label text-white/40 py-4 px-4 text-right">Status Optimizare</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/[0.05] text-sm">
+                                <tr class="hover:bg-white/[0.02] transition">
+                                    <td class="py-5 px-4 text-white/65 font-light">Interogare Fără Index</td>
+                                    <td class="py-5 px-4 font-mono text-xs text-white/45">FULL TABLE SCAN</td>
+                                    <td class="py-5 px-4 font-mono text-xs text-white/55">O(N) — Liniar</td>
+                                    <td class="py-5 px-4">
+                                        <span id="timp-fara-index" class="font-mono text-lg text-white/60">-- ms</span>
+                                        <div class="w-36 bg-white/5 h-1 rounded-full mt-2 overflow-hidden">
+                                            <div id="bara-fara-index" class="bg-white/35 h-full w-0 transition-all duration-700 rounded-full"></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-5 px-4 text-right">
+                                        <span class="tech-label text-white/35">NEOPTIMIZAT</span>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-emerald-500/[0.03] transition">
+                                    <td class="py-5 px-4 text-white font-medium">
+                                        <span class="hover-term" data-title="Index Compus Principal" data-desc="CREATE INDEX idx_jucatori_elo_tara ON Jucatori(rank_elo DESC, tara)">idx_jucatori_elo_tara</span>
+                                    </td>
+                                    <td class="py-5 px-4 font-mono text-xs text-emerald-400">INDEX RANGE SCAN</td>
+                                    <td class="py-5 px-4 font-mono text-xs text-emerald-400">O(log N) — B-Tree</td>
+                                    <td class="py-5 px-4">
+                                        <span id="timp-cu-index" class="font-mono text-lg font-semibold text-emerald-400">-- ms</span>
+                                        <div class="w-36 bg-white/5 h-1 rounded-full mt-2 overflow-hidden">
+                                            <div id="bara-cu-index" class="bg-emerald-400 h-full w-0 transition-all duration-700 rounded-full"></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-5 px-4 text-right">
+                                        <span class="inline-flex items-center gap-2 text-emerald-400 tech-label">
+                                            <span class="w-5 h-5 rounded-full bg-emerald-500/15 border border-emerald-500/40 inline-flex items-center justify-center animate-pulse">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                            </span>
+                                            ACTIV
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-white/[0.02] transition">
+                                    <td class="py-5 px-4 text-white/65">
+                                        <span class="hover-term font-mono text-xs" data-title="Index Meciuri Turneu" data-desc="CREATE INDEX idx_meciuri_turneu_status ON Meciuri(id_turneu, status_meci)">idx_meciuri_turneu_status</span>
+                                    </td>
+                                    <td class="py-5 px-4 font-mono text-xs text-emerald-400/90">INDEX RANGE SCAN</td>
+                                    <td class="py-5 px-4 font-mono text-xs text-white/50">O(log N)</td>
+                                    <td class="py-5 px-4 font-mono text-xs text-emerald-400">&lt; 0.40 ms</td>
+                                    <td class="py-5 px-4 text-right">
+                                        <span class="inline-flex items-center gap-2 text-emerald-400 tech-label">
+                                            <span class="w-5 h-5 rounded-full bg-emerald-500/15 border border-emerald-500/40 inline-flex items-center justify-center animate-pulse">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                            </span>
+                                            ACTIV
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-white/[0.02] transition">
+                                    <td class="py-5 px-4 text-white/65">
+                                        <span class="hover-term font-mono text-xs" data-title="Index Membri & Roluri" data-desc="idx_membri_jucator + idx_utilizatori_rol elimină scanarea completă la JOIN-uri și autentificare.">idx_membri_jucator &amp; idx_utilizatori_rol</span>
+                                    </td>
+                                    <td class="py-5 px-4 font-mono text-xs text-emerald-400/90">INDEX UNIQUE / RANGE</td>
+                                    <td class="py-5 px-4 font-mono text-xs text-white/50">O(log N)</td>
+                                    <td class="py-5 px-4 font-mono text-xs text-emerald-400">&lt; 0.30 ms</td>
+                                    <td class="py-5 px-4 text-right">
+                                        <span class="inline-flex items-center gap-2 text-emerald-400 tech-label">
+                                            <span class="w-5 h-5 rounded-full bg-emerald-500/15 border border-emerald-500/40 inline-flex items-center justify-center animate-pulse">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                            </span>
+                                            ACTIV
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -727,182 +909,160 @@
             <!-- ======================================================== -->
             <!-- PAGINA 5: RAPOARTE PARAMETRIZATE (ETAPA 5)               -->
             <!-- ======================================================== -->
-            <div id="page-rapoarte" class="page-section hidden space-y-6">
-                <div class="spotlight-card rounded-2xl p-6 space-y-6">
+            <div id="page-rapoarte" class="page-section hidden space-y-8">
+                <div class="pb-6 border-b border-white/[0.08]">
+                    <div class="tech-label text-emerald-400 mb-3">ETAPA 5 // RAPORTARE MULTI-TABEL &amp; EXPORT</div>
+                    <h1 class="font-serif text-4xl md:text-6xl font-light tracking-tighter text-white leading-[0.95]">
+                        Rapoarte <em class="italic text-emerald-400">Analitice</em>.
+                    </h1>
+                    <p class="text-white/45 text-sm font-light mt-3 max-w-2xl">
+                        Agregează date prin <span class="hover-term font-mono text-xs" data-title="V_Raport_Meciuri_Detaliat" data-desc="Combină tabelele Echipe, Meciuri și Jucători (JOIN, AVG, COUNT, Win Rate %) și elimină ID-urile brute înainte de export.">JOIN / AVG / Win Rate %</span> și aplică filtrele selectate tuturor celor trei formate de export.
+                    </p>
+                </div>
+
+                <!-- Filtre Parametrizate -->
+                <div class="cyber-card p-6 grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div>
-                        <h2 class="font-display text-2xl font-bold text-white">Rapoarte Analitice &amp; Export Multi-Format</h2>
-                        <p class="text-xs text-zinc-400 mt-1">
-                            Rapoartele combină date din multiple tabele prin
-                            <span class="hover-term font-mono" data-title="Agregare Multi-Tabel (JOIN + AVG + COUNT)" data-desc="Calculează Win Rate %, ELO mediu pe echipă, MVP-ul selecției și înlocuiește ID-urile brute cu numele reale ale echipelor (V_Raport_Meciuri_Detaliat).">JOIN / AVG / Win Rate %</span>
-                            și aplică dinamic filtrele selectate mai jos înainte de export.
-                        </p>
+                        <label class="tech-label text-white/45 block mb-2 pl-3">Status Meciuri</label>
+                        <select id="rep-filtru-status" onchange="actualizeazaPrevizualizareRaport()" class="cyber-input w-full px-4 py-2.5 text-xs">
+                            <option value="TOATE">Toate meciurile</option>
+                            <option value="Finalizat">Doar Finalizate</option>
+                            <option value="In Desfasurare">Doar În Desfășurare (LIVE)</option>
+                            <option value="Programat">Doar Programate</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="tech-label text-white/45 block mb-2 pl-3">Țară Jucători</label>
+                        <select id="rep-filtru-tara" onchange="actualizeazaPrevizualizareRaport()" class="cyber-input w-full px-4 py-2.5 text-xs">
+                            <option value="TOATE">Toate țările</option>
+                            <option value="Romania">Romania</option>
+                            <option value="Germania">Germania</option>
+                            <option value="Suedia">Suedia</option>
+                            <option value="Polonia">Polonia</option>
+                            <option value="Franta">Franta</option>
+                            <option value="Danemarca">Danemarca</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="tech-label text-white/45 block mb-2 pl-3">Prag ELO Minim</label>
+                        <input id="rep-filtru-elo" type="number" value="0" min="0" step="100" oninput="actualizeazaPrevizualizareRaport()" class="cyber-input w-full px-4 py-2.5 text-xs font-mono">
+                    </div>
+                </div>
+
+                <!-- 4 Carduri KPI -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div class="cyber-card p-6">
+                        <div class="tech-label text-white/40">Meciuri Selecție</div>
+                        <div id="kpi-meciuri" class="font-serif text-4xl text-white mt-2">--</div>
+                        <div id="kpi-meciuri-sub" class="text-xs text-white/40 mt-1">--</div>
+                    </div>
+                    <div class="cyber-card p-6">
+                        <div class="tech-label text-white/40">Jucători / Medie</div>
+                        <div id="kpi-jucatori" class="font-serif text-4xl text-emerald-400 mt-2">--</div>
+                        <div id="kpi-elo-mediu" class="text-xs text-white/40 mt-1">--</div>
+                    </div>
+                    <div class="cyber-card p-6">
+                        <div class="tech-label text-white/40">MVP Turneu</div>
+                        <div id="kpi-mvp" class="font-serif text-2xl text-white mt-3 truncate">--</div>
+                        <div id="kpi-mvp-elo" class="text-xs font-mono text-emerald-400 mt-1">--</div>
+                    </div>
+                    <div class="cyber-card p-6">
+                        <div class="tech-label text-white/40">Echipă Lideră</div>
+                        <div id="kpi-lider" class="font-serif text-2xl text-white mt-3 truncate">--</div>
+                        <div id="kpi-lider-wr" class="text-xs font-mono text-emerald-400 mt-1">--</div>
+                    </div>
+                </div>
+
+                <!-- 3 Carduri Export Bento (40px padding, rounded-3xl, Shimmer) -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="cyber-card shimmer-border p-10 flex flex-col justify-between">
+                        <div>
+                            <div class="bento-icon-wrap w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center font-tech text-xs font-bold text-white/80 mb-6">PDF</div>
+                            <h3 class="font-serif text-2xl text-white mb-2">Raport Analitic PDF</h3>
+                            <p class="text-white/40 text-xs leading-relaxed mb-8 font-light">
+                                Document complet cu filtre, KPI sumar, clasament Win Rate %, meciuri detaliate și Top 25 jucători (<code class="text-white/60">jsPDF</code>).
+                            </p>
+                        </div>
+                        <button onclick="exportPDF()" class="pill-pulse w-full py-3 rounded-full bg-white text-black text-xs font-semibold">
+                            Descarcă Raport (.pdf)
+                        </button>
                     </div>
 
-                    <!-- Filtre -->
-                    <div class="bg-black/40 border border-white/[0.06] rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div class="cyber-card shimmer-border p-10 flex flex-col justify-between">
                         <div>
-                            <label class="block font-mono uppercase tracking-wider text-[10px] text-zinc-400 mb-1.5">Status Meciuri</label>
-                            <select id="rep-filtru-status" onchange="actualizeazaPrevizualizareRaport()" class="pro-input w-full rounded-lg px-3 py-2 text-xs">
-                                <option value="TOATE">Toate meciurile</option>
-                                <option value="Finalizat">Doar Finalizate</option>
-                                <option value="In Desfasurare">Doar În Desfășurare (LIVE)</option>
-                                <option value="Programat">Doar Programate</option>
+                            <div class="bento-icon-wrap w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center font-tech text-xs font-bold text-emerald-400 mb-6">XLS</div>
+                            <h3 class="font-serif text-2xl text-white mb-2">Registru Excel</h3>
+                            <p class="text-white/40 text-xs leading-relaxed mb-8 font-light">
+                                Fișier <code class="text-white/60">.xlsx</code> cu 4 foi curate fără ID-uri brute: <i>Sumar_KPI</i>, <i>Clasament_Echipe</i>, <i>Meciuri_Detaliat</i> și <i>Jucatori_Filtrat</i>.
+                            </p>
+                        </div>
+                        <button onclick="exportExcel()" class="w-full py-3 rounded-full border border-emerald-500/45 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-medium transition">
+                            Descarcă Excel (.xlsx)
+                        </button>
+                    </div>
+
+                    <div class="cyber-card shimmer-border p-10 flex flex-col justify-between">
+                        <div>
+                            <div class="bento-icon-wrap w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center font-tech text-xs font-bold text-white/80 mb-6">CSV</div>
+                            <h3 class="font-serif text-2xl text-white mb-3">Export Tabelar CSV</h3>
+                            <select id="rep-csv-tip" class="cyber-input w-full px-4 py-2 text-xs mb-6">
+                                <option value="echipe">Clasament Echipe (Win Rate %)</option>
+                                <option value="meciuri">Meciuri Detaliate (Filtrate)</option>
+                                <option value="jucatori">Registru Jucători (Filtrați)</option>
                             </select>
                         </div>
-                        <div>
-                            <label class="block font-mono uppercase tracking-wider text-[10px] text-zinc-400 mb-1.5">Țară Jucători</label>
-                            <select id="rep-filtru-tara" onchange="actualizeazaPrevizualizareRaport()" class="pro-input w-full rounded-lg px-3 py-2 text-xs">
-                                <option value="TOATE">Toate țările</option>
-                                <option value="Romania">Romania</option>
-                                <option value="Germania">Germania</option>
-                                <option value="Suedia">Suedia</option>
-                                <option value="Polonia">Polonia</option>
-                                <option value="Franta">Franta</option>
-                                <option value="Danemarca">Danemarca</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block font-mono uppercase tracking-wider text-[10px] text-zinc-400 mb-1.5">Prag ELO Minim</label>
-                            <input id="rep-filtru-elo" type="number" value="0" min="0" step="100" oninput="actualizeazaPrevizualizareRaport()" class="pro-input w-full rounded-lg px-3 py-2 text-xs font-mono">
-                        </div>
-                    </div>
-
-                    <!-- KPI Sumar -->
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div class="bg-black/40 border border-white/5 rounded-xl p-4 hover:border-white/15 transition">
-                            <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Meciuri Selectate</div>
-                            <div id="kpi-meciuri" class="font-display text-3xl font-bold text-white mt-1">--</div>
-                            <div id="kpi-meciuri-sub" class="text-[11px] text-zinc-400 mt-0.5">--</div>
-                        </div>
-                        <div class="bg-black/40 border border-white/5 rounded-xl p-4 hover:border-sky-500/30 transition">
-                            <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Jucători / Medie ELO</div>
-                            <div id="kpi-jucatori" class="font-display text-3xl font-bold text-sky-400 mt-1">--</div>
-                            <div id="kpi-elo-mediu" class="text-[11px] text-zinc-400 mt-0.5">--</div>
-                        </div>
-                        <div class="bg-black/40 border border-white/5 rounded-xl p-4 hover:border-orange-500/30 transition">
-                            <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">MVP Selecție</div>
-                            <div id="kpi-mvp" class="font-display text-xl font-bold text-orange-400 mt-1.5 truncate">--</div>
-                            <div id="kpi-mvp-elo" class="text-[11px] text-zinc-400 mt-1 font-mono">--</div>
-                        </div>
-                        <div class="bg-black/40 border border-white/5 rounded-xl p-4 hover:border-emerald-500/30 transition">
-                            <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Echipă Lideră</div>
-                            <div id="kpi-lider" class="font-display text-xl font-bold text-emerald-400 mt-1.5 truncate">--</div>
-                            <div id="kpi-lider-wr" class="text-[11px] text-zinc-400 mt-1 font-mono">--</div>
-                        </div>
-                    </div>
-
-                    <!-- Carduri Export -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                        <!-- PDF -->
-                        <div class="bg-black/40 border border-white/[0.07] hover:border-red-500/40 rounded-xl p-5 flex flex-col justify-between transition">
-                            <div>
-                                <div class="flex items-center gap-2.5 mb-3">
-                                    <div class="w-9 h-9 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center font-mono text-xs font-bold">PDF</div>
-                                    <div>
-                                        <h3 class="font-display font-bold text-white text-base">Raport Analitic PDF</h3>
-                                        <div class="text-[10px] font-mono text-zinc-500">jsPDF + AutoTable</div>
-                                    </div>
-                                </div>
-                                <p class="text-xs text-zinc-400 leading-relaxed mb-5">
-                                    Include filtrele active, tabelul KPI sumar, clasamentul cu Win Rate %, meciurile detaliate și Top 25 jucători filtrați.
-                                </p>
-                            </div>
-                            <button onclick="exportPDF()" class="w-full bg-red-600/90 hover:bg-red-500 text-white font-display font-bold uppercase tracking-wider py-2.5 rounded-xl text-xs transition">
-                                Descarcă (.pdf)
-                            </button>
-                        </div>
-
-                        <!-- Excel -->
-                        <div class="bg-black/40 border border-white/[0.07] hover:border-emerald-500/40 rounded-xl p-5 flex flex-col justify-between transition">
-                            <div>
-                                <div class="flex items-center gap-2.5 mb-3">
-                                    <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-mono text-xs font-bold">XLS</div>
-                                    <div>
-                                        <h3 class="font-display font-bold text-white text-base">Registru Excel</h3>
-                                        <div class="text-[10px] font-mono text-zinc-500">SheetJS • 4 Sheets</div>
-                                    </div>
-                                </div>
-                                <p class="text-xs text-zinc-400 leading-relaxed mb-5">
-                                    Fișier <code>.xlsx</code> cu 4 foi curate (fără ID-uri brute): <i>Sumar_KPI</i>, <i>Clasament_Echipe</i>, <i>Meciuri_Detaliat</i> și <i>Jucatori_Filtrat</i>.
-                                </p>
-                            </div>
-                            <button onclick="exportExcel()" class="w-full bg-emerald-600/90 hover:bg-emerald-500 text-white font-display font-bold uppercase tracking-wider py-2.5 rounded-xl text-xs transition">
-                                Descarcă (.xlsx)
-                            </button>
-                        </div>
-
-                        <!-- CSV -->
-                        <div class="bg-black/40 border border-white/[0.07] hover:border-sky-500/40 rounded-xl p-5 flex flex-col justify-between transition">
-                            <div>
-                                <div class="flex items-center gap-2.5 mb-3">
-                                    <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center font-mono text-xs font-bold">CSV</div>
-                                    <div>
-                                        <h3 class="font-display font-bold text-white text-base">Export Tabelar CSV</h3>
-                                        <div class="text-[10px] font-mono text-zinc-500">UTF-8 BOM • SQL*Loader</div>
-                                    </div>
-                                </div>
-                                <select id="rep-csv-tip" class="pro-input w-full rounded-lg px-3 py-2 text-xs mb-4">
-                                    <option value="echipe">Clasament Echipe (cu Win Rate %)</option>
-                                    <option value="meciuri">Meciuri Detaliate (Filtrate)</option>
-                                    <option value="jucatori">Registru Jucători (Filtrați)</option>
-                                </select>
-                            </div>
-                            <button onclick="exportCSV()" class="w-full bg-sky-600/90 hover:bg-sky-500 text-white font-display font-bold uppercase tracking-wider py-2.5 rounded-xl text-xs transition">
-                                Descarcă (.csv)
-                            </button>
-                        </div>
+                        <button onclick="exportCSV()" class="w-full py-3 rounded-full border border-white/25 hover:border-emerald-400/60 text-white text-xs font-medium transition">
+                            Descarcă Tabel (.csv)
+                        </button>
                     </div>
                 </div>
             </div>
 
         </main>
 
-        <!-- ======================================================== -->
-        <!-- BARA RETRACTABILA CONSOLA REST API (DOCKED DRAWER)       -->
-        <!-- ======================================================== -->
-        <div class="fixed bottom-0 left-0 right-0 z-40 bg-[#0a0c10]/95 backdrop-blur-xl border-t border-white/10">
-            <div class="max-w-7xl mx-auto px-4 md:px-6">
+        <!-- RETRACTABLE API TELEMETRY DRAWER -->
+        <div class="fixed bottom-0 left-0 right-0 z-40 bg-black/85 backdrop-blur-xl border-t border-white/10">
+            <div class="max-w-7xl mx-auto px-6">
                 <div onclick="toggleApiDrawer()" class="h-11 flex items-center justify-between gap-4 cursor-pointer select-none group">
                     <div class="flex items-center gap-3 min-w-0">
-                        <span class="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-orange-400 shrink-0">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                            API Monitor
-                        </span>
-                        <span id="api-log-count" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-zinc-400 shrink-0">0</span>
-                        <span id="api-last-log" class="font-mono text-[11px] text-zinc-400 truncate group-hover:text-zinc-200 transition">Sistem pregătit — apasă pentru a extinde jurnalul REST API</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                        <span class="tech-label text-emerald-400 shrink-0">REST API MONITOR</span>
+                        <span id="api-log-count" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-white/50 shrink-0">0</span>
+                        <span id="api-last-log" class="font-mono text-[11px] text-white/45 truncate group-hover:text-white/80 transition">Apasă pentru a inspecta traficul REST API &amp; SQL</span>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button type="button" onclick="event.stopPropagation(); curataConsola()" class="text-[11px] font-mono text-zinc-500 hover:text-white px-2 py-0.5 rounded">Clear</button>
-                        <svg id="api-drawer-chevron" class="w-4 h-4 text-zinc-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <button type="button" onclick="event.stopPropagation(); curataConsola()" class="tech-label text-white/35 hover:text-white">CLEAR</button>
+                        <svg id="api-drawer-chevron" class="w-4 h-4 text-white/45 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
                     </div>
                 </div>
                 <div id="api-drawer-body" class="hidden pb-3">
-                    <div id="api-console" class="h-36 overflow-y-auto bg-black/70 border border-white/5 rounded-lg p-3 font-mono text-[11px] space-y-1"></div>
+                    <div id="api-console" class="h-36 overflow-y-auto bg-[#050505] border border-white/10 rounded-2xl p-3.5 font-mono text-[11px] space-y-1"></div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ============================================================ -->
-    <!-- MODAL CUSTOM EDITARE ECHIPA (IN LOC DE PROMPT)               -->
-    <!-- ============================================================ -->
-    <div id="modal-edit-echipa" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="spotlight-card rounded-2xl max-w-md w-full p-6 border border-white/15">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="font-display text-lg font-bold text-white">Actualizează Nume Echipă</h3>
-                <button onclick="inchideModalEdit()" class="text-zinc-500 hover:text-white text-sm px-2 py-1">✕</button>
+    <!-- MODAL CUSTOM EDITARE ECHIPA (CYBER SERIF) -->
+    <div id="modal-edit-echipa" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+        <div class="cyber-card shimmer-border max-w-md w-full p-8">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <div class="tech-label text-emerald-400 mb-1">PUT /API/ECHIPE/:ID</div>
+                    <h3 class="font-serif text-2xl text-white">Redenumește <em class="italic text-emerald-400">Echipa</em></h3>
+                </div>
+                <button onclick="inchideModalEdit()" class="w-8 h-8 rounded-full border border-white/15 text-white/60 hover:text-white flex items-center justify-center text-xs">✕</button>
             </div>
             <input type="hidden" id="edit-echipa-id">
-            <label class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Nume Nou Echipă</label>
-            <input id="edit-echipa-nume" type="text" class="pro-input w-full rounded-xl px-3.5 py-2.5 text-sm mb-5">
-            <div class="flex justify-end gap-2">
-                <button onclick="inchideModalEdit()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-300 transition">Anulează</button>
-                <button onclick="salveazaEditEchipa()" class="btn-primary px-5 py-2 rounded-xl text-xs font-display font-bold uppercase text-white">Salvează (PUT)</button>
+            <label class="tech-label text-white/45 block mb-2 pl-3">Nume Nou</label>
+            <input id="edit-echipa-nume" type="text" class="cyber-input w-full px-5 py-3 text-sm mb-6">
+            <div class="flex justify-end gap-3">
+                <button onclick="inchideModalEdit()" class="px-5 py-2.5 rounded-full border border-white/15 text-xs text-white/60 hover:text-white transition">Anulează</button>
+                <button onclick="salveazaEditEchipa()" class="pill-pulse px-6 py-2.5 rounded-full bg-white text-black text-xs font-semibold">Salvează</button>
             </div>
         </div>
     </div>
 
-    <!-- Incarcam stratul REST API existent -->
+    <!-- Incarcam stratul REST API neschimbat -->
     <script src="api.js"></script>
 
     <script>
@@ -915,18 +1075,45 @@
         let totalLoguri = 0;
 
         // ============================================================
-        // EFECTE INTERACTIVE: SPOTLIGHT + FLOATING HOVER CARDS
+        // 1. NAVBAR SCROLL BLUR + SCROLL REVEAL + PARALLAX + SPOTLIGHT
         // ============================================================
+        window.addEventListener('scroll', () => {
+            const scrolled = window.scrollY > 24;
+            document.getElementById('login-navbar')?.classList.toggle('scrolled', scrolled);
+            document.getElementById('app-navbar')?.classList.toggle('scrolled', scrolled);
+        });
+
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                }
+            });
+        }, { threshold: 0.12 });
+
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        // Spotlight Cursor Tracking & Hero Parallax
         document.addEventListener('mousemove', (e) => {
-            // 1. Spotlight pe carduri
-            const card = e.target.closest('.spotlight-card');
+            // Spotlight pe .cyber-card
+            const card = e.target.closest('.cyber-card');
             if (card) {
                 const rect = card.getBoundingClientRect();
-                card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-                card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+                card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
             }
 
-            // 2. Pozitionare card flotant langa cursor
+            // Parallax subtil pe straturile plutitoare din Hero
+            if (!document.getElementById('view-login').classList.contains('hidden')) {
+                const nx = (e.clientX / window.innerWidth - 0.5);
+                const ny = (e.clientY / window.innerHeight - 0.5);
+                document.querySelectorAll('.parallax-layer').forEach(layer => {
+                    const depth = parseFloat(layer.getAttribute('data-depth')) || 12;
+                    layer.style.transform = `translate3d(${nx * depth}px, ${ny * depth}px, 0)`;
+                });
+            }
+
+            // Card flotant de telemetrie
             const hoverCard = document.getElementById('floating-hover-card');
             if (hoverCard.classList.contains('visible')) {
                 pozitioneazaHoverCard(e.clientX, e.clientY);
@@ -935,31 +1122,30 @@
 
         function pozitioneazaHoverCard(x, y) {
             const card = document.getElementById('floating-hover-card');
-            const pad = 16;
+            const pad = 18;
             const rect = card.getBoundingClientRect();
             let left = x + pad;
             let top = y + pad;
             if (left + rect.width > window.innerWidth - 12) left = x - rect.width - pad;
             if (top + rect.height > window.innerHeight - 12) top = y - rect.height - pad;
-            card.style.left = `${Math.max(10, left)}px`;
-            card.style.top = `${Math.max(10, top)}px`;
+            card.style.left = `${Math.max(12, left)}px`;
+            card.style.top = `${Math.max(12, top)}px`;
         }
 
         function calculeazaNivelFaceit(elo) {
-            if (elo >= 2001) return { lvl: 10, cls: 'bg-red-500/20 text-red-400 border-red-500/50' };
-            if (elo >= 1751) return { lvl: 9, cls: 'bg-orange-500/20 text-orange-400 border-orange-500/50' };
-            if (elo >= 1531) return { lvl: 8, cls: 'bg-amber-500/20 text-amber-400 border-amber-500/50' };
-            if (elo >= 1351) return { lvl: 7, cls: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/50' };
-            if (elo >= 1201) return { lvl: 6, cls: 'bg-lime-500/20 text-lime-400 border-lime-500/50' };
-            if (elo >= 1051) return { lvl: 5, cls: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50' };
-            return { lvl: Math.max(1, Math.floor(elo / 250)), cls: 'bg-zinc-700/40 text-zinc-300 border-zinc-600' };
+            if (elo >= 2001) return 10;
+            if (elo >= 1751) return 9;
+            if (elo >= 1531) return 8;
+            if (elo >= 1351) return 7;
+            if (elo >= 1201) return 6;
+            if (elo >= 1051) return 5;
+            return Math.max(1, Math.floor(elo / 250));
         }
 
-        // Event delegation pentru hover-term, hover-trigger si entity-hover
+        // Hover Cards pe entitati & termeni tehnici
         document.addEventListener('mouseover', (e) => {
             const hoverCard = document.getElementById('floating-hover-card');
 
-            // A. Hover pe echipa sau jucator (card de telemetrie live)
             const entityEl = e.target.closest('[data-entity-type]');
             if (entityEl) {
                 const tip = entityEl.getAttribute('data-entity-type');
@@ -970,22 +1156,19 @@
                     if (!ech) return;
                     const jucate = meciuriCache.filter(m => m.status === 'Finalizat' && (m.echipa1Id === ech.id || m.echipa2Id === ech.id)).length;
                     const wr = jucate ? Math.round((ech.victorii / jucate) * 100) : 0;
-                    const f = calculeazaNivelFaceit(ech.eloMediu);
+                    const lvl = calculeazaNivelFaceit(ech.eloMediu);
                     hoverCard.innerHTML = `
-                        <div class="flex items-center justify-between gap-3 mb-2">
-                            <div class="flex items-center gap-2">
-                                <span class="w-7 h-7 rounded-lg bg-orange-500/20 border border-orange-500/40 font-display font-bold text-orange-400 flex items-center justify-center text-xs">${ech.tag}</span>
-                                <div>
-                                    <div class="font-display font-bold text-white text-sm leading-tight">${ech.nume}</div>
-                                    <div class="text-[10px] font-mono text-zinc-400">Căpitan: ${ech.capitan}</div>
-                                </div>
+                        <div class="flex items-center justify-between gap-4 mb-3">
+                            <div>
+                                <div class="tech-label text-emerald-400">[${ech.tag}] • LVL ${lvl}</div>
+                                <div class="font-serif text-lg text-white leading-tight mt-0.5">${ech.nume}</div>
+                                <div class="text-[11px] font-mono text-white/45">Căpitan: ${ech.capitan}</div>
                             </div>
-                            <span class="px-1.5 py-0.5 rounded border text-[10px] font-mono font-bold ${f.cls}">LVL ${f.lvl}</span>
                         </div>
-                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-center font-mono">
-                            <div><div class="text-[9px] text-zinc-500">ELO</div><div class="text-orange-400 font-bold">${ech.eloMediu}</div></div>
-                            <div><div class="text-[9px] text-zinc-500">WIN RATE</div><div class="text-emerald-400 font-bold">${wr}%</div></div>
-                            <div><div class="text-[9px] text-zinc-500">ROSTER</div><div class="text-white font-bold">${ech.nrJucatori}</div></div>
+                        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/10 text-center font-mono">
+                            <div><div class="tech-label text-white/35">ELO</div><div class="text-emerald-400 font-semibold mt-0.5">${ech.eloMediu}</div></div>
+                            <div><div class="tech-label text-white/35">WIN</div><div class="text-white mt-0.5">${wr}%</div></div>
+                            <div><div class="tech-label text-white/35">ROSTER</div><div class="text-white/75 mt-0.5">${ech.nrJucatori}</div></div>
                         </div>
                     `;
                     hoverCard.classList.add('visible');
@@ -997,18 +1180,14 @@
                     const j = jucatoriCache.find(x => x.id === id);
                     if (!j) return;
                     const ech = echipeCache.find(x => x.id === j.echipaId);
-                    const f = calculeazaNivelFaceit(j.elo);
+                    const lvl = calculeazaNivelFaceit(j.elo);
                     hoverCard.innerHTML = `
-                        <div class="flex items-center justify-between gap-3 mb-2">
-                            <div>
-                                <div class="font-display font-bold text-white text-sm">${j.nickname}</div>
-                                <div class="text-[10px] font-mono text-zinc-400">${j.tara} • ${j.rol}</div>
-                            </div>
-                            <span class="px-1.5 py-0.5 rounded border text-[10px] font-mono font-bold ${f.cls}">LVL ${f.lvl}</span>
-                        </div>
-                        <div class="flex items-center justify-between pt-2 border-t border-white/10 font-mono text-[11px]">
-                            <span class="text-zinc-400">Echipă: <b class="text-white">${ech ? ech.nume : 'Free Agent'}</b></span>
-                            <span class="text-orange-400 font-bold">${j.elo} ELO</span>
+                        <div class="tech-label text-emerald-400 mb-1">PLAYER PROFILE • LVL ${lvl}</div>
+                        <div class="font-serif text-lg text-white">${j.nickname}</div>
+                        <div class="text-[11px] text-white/45 mb-3">${j.tara} • ${j.rol}</div>
+                        <div class="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono text-xs">
+                            <span class="text-white/60">${ech ? ech.nume : 'Free Agent'}</span>
+                            <span class="text-emerald-400 font-semibold">${j.elo} ELO</span>
                         </div>
                     `;
                     hoverCard.classList.add('visible');
@@ -1017,12 +1196,11 @@
                 }
             }
 
-            // B. Hover pe termeni tehnici sau badge-uri informative
             const termEl = e.target.closest('.hover-term, .hover-trigger');
             if (termEl && termEl.getAttribute('data-title')) {
                 hoverCard.innerHTML = `
-                    <div class="font-display font-bold text-orange-400 text-xs mb-1">${termEl.getAttribute('data-title')}</div>
-                    <div class="text-zinc-300 text-[11px] leading-relaxed">${termEl.getAttribute('data-desc')}</div>
+                    <div class="tech-label text-emerald-400 mb-1.5">${termEl.getAttribute('data-title')}</div>
+                    <div class="text-white/75 text-xs leading-relaxed font-light">${termEl.getAttribute('data-desc')}</div>
                 `;
                 hoverCard.classList.add('visible');
                 pozitioneazaHoverCard(e.clientX, e.clientY);
@@ -1035,18 +1213,32 @@
             }
         });
 
+        // Count-up animation pentru valorile numerice din Benchmark Table
+        function animaCountUp(el, targetVal, suffix = ' ms', decimals = 2) {
+            const start = performance.now();
+            const duration = 700;
+            const target = parseFloat(targetVal);
+            function frame(now) {
+                const progress = Math.min(1, (now - start) / duration);
+                const eased = 1 - Math.pow(1 - progress, 4); // weighted ease-out
+                el.innerText = `${(target * eased).toFixed(decimals)}${suffix}`;
+                if (progress < 1) requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+        }
+
         // ============================================================
-        // TOAST NOTIFICATIONS & API DRAWER
+        // 2. TOASTS & API MONITOR DRAWER
         // ============================================================
         function afiseazaToast(mesaj, tip = 'succes') {
             const cont = document.getElementById('toast-container');
-            const colors = {
-                succes: 'border-emerald-500/40 bg-[#0d1512]/95 text-emerald-300',
-                eroare: 'border-red-500/40 bg-[#180d0e]/95 text-red-300',
-                info: 'border-orange-500/40 bg-[#18110c]/95 text-orange-300'
+            const styles = {
+                succes: 'border-emerald-500/40 bg-black/90 text-emerald-300',
+                eroare: 'border-red-500/40 bg-black/90 text-red-300',
+                info: 'border-white/20 bg-black/90 text-white/85'
             };
             const el = document.createElement('div');
-            el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border backdrop-blur-md text-xs font-medium shadow-2xl transition-all duration-300 ${colors[tip] || colors.info}`;
+            el.className = `pointer-events-auto px-5 py-2.5 rounded-full border backdrop-blur-xl text-xs font-light shadow-2xl transition-all duration-300 ${styles[tip] || styles.info}`;
             el.innerText = mesaj;
             cont.appendChild(el);
             setTimeout(() => {
@@ -1074,11 +1266,9 @@
             const c = document.getElementById('api-console');
             if (!c) return;
             totalLoguri++;
-            const ora = new Date().toLocaleTimeString('ro-RO');
-            const linie = `[${ora}] ${msg}`;
-
+            const linie = `[${new Date().toLocaleTimeString('ro-RO')}] ${msg}`;
             const d = document.createElement('div');
-            d.className = tip === 'eroare' ? 'text-red-400' : (tip === 'update' ? 'text-amber-300' : (tip === 'perf' ? 'text-emerald-400' : 'text-zinc-300'));
+            d.className = tip === 'eroare' ? 'text-red-400' : (tip === 'perf' ? 'text-emerald-400' : 'text-white/65');
             d.innerText = linie;
             c.appendChild(d);
             c.scrollTop = c.scrollHeight;
@@ -1086,16 +1276,28 @@
             document.getElementById('api-log-count').innerText = totalLoguri;
             const last = document.getElementById('api-last-log');
             last.innerText = linie;
-            last.className = `font-mono text-[11px] truncate transition ${tip === 'eroare' ? 'text-red-400' : (tip === 'perf' ? 'text-emerald-400' : 'text-zinc-300')}`;
+            last.className = `font-mono text-[11px] truncate transition ${tip === 'eroare' ? 'text-red-400' : (tip === 'perf' ? 'text-emerald-400' : 'text-white/65')}`;
         };
 
         // ============================================================
-        // AUTENTIFICARE & NAVIGARE
+        // 3. LOGIN & NAVIGARE
         // ============================================================
         function completeazaCont(user, pass) {
             document.getElementById('login-username').value = user;
             document.getElementById('login-password').value = pass;
             document.getElementById('login-error').classList.add('hidden');
+            afiseazaToast(`Cont completat: ${user}`, 'info');
+        }
+
+        function focusLoginInput() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => document.getElementById('login-username').focus(), 350);
+        }
+
+        function focusLoginAdmin() {
+            completeazaCont('admin_cosmin', 'admin123');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => document.getElementById('login-username').focus(), 350);
         }
 
         async function executaLogin(e) {
@@ -1113,21 +1315,22 @@
 
             sesiune = res.data;
             const permisiuniText = {
-                ADMIN: 'Acces complet CRUD (Echipe, Meciuri, Jucători), Live Score, Load Test și Export Rapoarte.',
-                ORGANIZATOR: 'Poate programa meciuri și actualiza scoruri oficiale. Fără drept de DELETE și fără editare echipe.',
-                JUCATOR: 'Poate vizualiza datele și înscrie/edita echipe. Fără drept de modificare scoruri sau DELETE.'
+                ADMIN: 'Acces complet CRUD (Echipe, Meciuri, Jucători), Live Auto-Score, Load Test și Export Rapoarte.',
+                ORGANIZATOR: 'Programează meciuri și actualizează scoruri. Fără drept de DELETE sau editare echipe.',
+                JUCATOR: 'Vizualizare date și înscriere/editare echipe. Fără drept de modificare scoruri sau DELETE.'
             };
 
             const badge = document.getElementById('badge-user');
-            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>${sesiune.username} <span class="text-zinc-500">|</span> ${sesiune.rol}`;
-            badge.setAttribute('data-title', `Sesiune Activă: ${sesiune.rol}`);
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${sesiune.username} <span class="text-white/30">/</span> <span class="text-emerald-400">${sesiune.rol}</span>`;
+            badge.setAttribute('data-title', `SESIUNE RBAC: ${sesiune.rol}`);
             badge.setAttribute('data-desc', permisiuniText[sesiune.rol] || '');
 
             document.getElementById('view-login').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('hidden');
             document.getElementById('app-shell').classList.add('flex');
+            window.scrollTo({ top: 0 });
 
-            afiseazaToast(`Bine ai venit, ${sesiune.username} (${sesiune.rol})`, 'succes');
+            afiseazaToast(`Autentificat ca ${sesiune.username} (${sesiune.rol})`, 'succes');
             await schimbaPagina('meciuri');
             pornesteAutoScoreInterval();
         }
@@ -1139,6 +1342,7 @@
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('flex');
             document.getElementById('view-login').classList.remove('hidden');
+            window.scrollTo({ top: 0 });
         }
 
         async function schimbaPagina(pagina) {
@@ -1152,9 +1356,10 @@
             target.classList.add('page-animate');
 
             ['meciuri', 'echipe', 'jucatori', 'performanta', 'rapoarte'].forEach(p => {
-                document.getElementById('nav-' + p).classList.toggle('nav-active', p === pagina);
+                document.getElementById('nav-' + p).classList.toggle('active-link', p === pagina);
             });
 
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             await sincronizeazaTot();
         }
 
@@ -1169,12 +1374,11 @@
 
             const liveCount = meciuriCache.filter(m => m.status === 'In Desfasurare').length;
             const livePill = document.getElementById('live-count-pill');
-            livePill.innerText = liveCount;
+            livePill.innerText = `(${liveCount})`;
             livePill.classList.toggle('hidden', liveCount === 0);
 
             randeazaEchipe(echipeCache);
 
-            // Daca utilizatorul tasteaza intr-un input de scor, nu ii suprascriem campul la tick-ul de 3s
             const editeazaScor = dinAutoTick && document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('scor');
             if (!editeazaScor) randeazaMeciuri(meciuriCache);
 
@@ -1183,7 +1387,7 @@
         }
 
         // ============================================================
-        // AUTO-SCORE LIVE ENGINE
+        // 4. AUTO-SCORE ENGINE
         // ============================================================
         function pornesteAutoScoreInterval() {
             clearInterval(intervalLive);
@@ -1201,20 +1405,20 @@
             const pill = document.getElementById('live-status-pill');
             const btn = document.getElementById('btn-toggle-auto');
             if (autoScoreActiv) {
-                pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span> AUTO-TICK: 3s';
-                pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-mono bg-red-500/15 border border-red-500/35 text-red-400 px-2.5 py-0.5 rounded-full font-semibold';
-                btn.innerHTML = '<svg class="w-3.5 h-3.5 text-orange-400" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg><span>Oprește Auto-Update</span>';
-                afiseazaToast('Live Auto-Update repornit (3s).', 'info');
+                pill.innerText = 'AUTO-TICK ENGINE // 3.0S ACTIVE';
+                pill.className = 'tech-label text-emerald-400';
+                btn.innerText = 'Oprește Auto-Update';
+                afiseazaToast('Live Auto-Update repornit.', 'info');
             } else {
-                pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span> PAUZĂ';
-                pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-mono bg-zinc-800 border border-zinc-700 text-zinc-400 px-2.5 py-0.5 rounded-full font-semibold';
-                btn.innerHTML = '<svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>Pornește Auto-Update</span>';
-                afiseazaToast('Live Auto-Update pus pe pauză.', 'info');
+                pill.innerText = 'AUTO-TICK ENGINE // PAUSED';
+                pill.className = 'tech-label text-white/45';
+                btn.innerText = 'Pornește Auto-Update';
+                afiseazaToast('Live Auto-Update oprit temporar.', 'info');
             }
         }
 
         // ============================================================
-        // RANDARE ECHIPE & MODAL EDIT
+        // 5. RANDARE ECHIPE & MODAL
         // ============================================================
         function randeazaEchipe(lista) {
             const tbody = document.getElementById('tabel-echipe');
@@ -1223,51 +1427,43 @@
             tbody.innerHTML = '';
 
             lista.forEach((e, idx) => {
-                const f = calculeazaNivelFaceit(e.eloMediu);
+                const lvl = calculeazaNivelFaceit(e.eloMediu);
                 tbody.innerHTML += `
-                    <tr class="pro-row">
-                        <td class="py-3.5 px-3 font-mono text-xs text-zinc-500">
-                            <span class="text-white font-bold mr-1">#${idx + 1}</span>
-                            <span class="text-[10px]">ID:${e.id}</span>
-                        </td>
-                        <td class="py-3.5 px-3">
-                            <div class="flex items-center gap-2.5">
-                                <span class="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 font-display font-bold text-xs text-orange-400 flex items-center justify-center shrink-0">${e.tag}</span>
+                    <tr class="hover:bg-white/[0.02] transition">
+                        <td class="py-4 px-3 font-mono text-xs text-white/45">#${idx + 1}</td>
+                        <td class="py-4 px-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-full bg-white/[0.04] border border-white/10 font-tech text-xs font-semibold text-emerald-400 flex items-center justify-center shrink-0">${e.tag}</span>
                                 <div>
-                                    <span class="entity-hover font-display font-bold text-white text-sm" data-entity-type="echipa" data-entity-id="${e.id}">${e.nume}</span>
-                                    <div class="text-[10px] font-mono text-zinc-500">${e.nrJucatori} jucători activi</div>
+                                    <span class="entity-hover font-serif text-base text-white" data-entity-type="echipa" data-entity-id="${e.id}">${e.nume}</span>
+                                    <div class="text-[11px] text-white/35">${e.nrJucatori} jucători</div>
                                 </div>
                             </div>
                         </td>
-                        <td class="py-3.5 px-3 text-xs text-zinc-300 font-mono">${e.capitan}</td>
-                        <td class="py-3.5 px-3 text-center">
-                            <div class="inline-flex items-center gap-1.5">
-                                <span class="px-1.5 py-0.5 rounded border text-[10px] font-mono font-bold ${f.cls}">L${f.lvl}</span>
-                                <span class="font-mono font-bold text-orange-400 text-xs">${e.eloMediu}</span>
-                            </div>
+                        <td class="py-4 px-3 font-mono text-xs text-white/60">${e.capitan}</td>
+                        <td class="py-4 px-3 text-center">
+                            <span class="font-mono text-sm text-emerald-400 font-medium">${e.eloMediu}</span>
+                            <span class="ml-1.5 tech-label text-white/40">L${lvl}</span>
                         </td>
-                        <td class="py-3.5 px-3 text-center font-mono font-bold text-emerald-400 text-xs">${e.victorii}</td>
-                        <td class="py-3.5 px-3 text-right space-x-1.5 whitespace-nowrap">
-                            <button onclick="deschideModalEdit(${e.id})" class="${poateEdita ? '' : 'btn-disabled'} px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/35 text-amber-300 text-[11px] font-medium transition">Update</button>
-                            <button onclick="stergeEchipa(${e.id})" class="${poateSterge ? '' : 'btn-disabled'} px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/35 text-red-400 text-[11px] font-medium transition">Delete</button>
+                        <td class="py-4 px-3 text-center font-mono text-sm text-white/80">${e.victorii}</td>
+                        <td class="py-4 px-3 text-right space-x-2 whitespace-nowrap">
+                            <button onclick="deschideModalEdit(${e.id})" class="${poateEdita ? '' : 'btn-disabled'} px-3.5 py-1 rounded-full border border-white/15 hover:border-emerald-400/50 text-[11px] text-white/75 hover:text-emerald-300 transition">Update</button>
+                            <button onclick="stergeEchipa(${e.id})" class="${poateSterge ? '' : 'btn-disabled'} px-3.5 py-1 rounded-full border border-white/10 hover:border-red-400/50 text-[11px] text-white/45 hover:text-red-300 transition">Delete</button>
                         </td>
                     </tr>
                 `;
             });
 
-            // Pastram selectia curenta a dropdown-urilor din pagina Meciuri
             const s1 = document.getElementById('sel-meci-e1');
             const s2 = document.getElementById('sel-meci-e2');
-            const prev1 = s1.value;
-            const prev2 = s2.value;
+            const prev1 = s1.value, prev2 = s2.value;
             s1.innerHTML = ''; s2.innerHTML = '';
-            lista.forEach((e, idx) => {
+            lista.forEach(e => {
                 s1.innerHTML += `<option value="${e.id}">${e.nume} [${e.tag}]</option>`;
                 s2.innerHTML += `<option value="${e.id}">${e.nume} [${e.tag}]</option>`;
             });
             if (prev1 && lista.some(e => String(e.id) === prev1)) s1.value = prev1;
             else if (lista[0]) s1.value = lista[0].id;
-
             if (prev2 && lista.some(e => String(e.id) === prev2)) s2.value = prev2;
             else if (lista[1]) s2.value = lista[1].id;
         }
@@ -1282,11 +1478,9 @@
                 document.getElementById('inp-nume-echipa').value = '';
                 document.getElementById('inp-tag').value = '';
                 document.getElementById('inp-capitan').value = '';
-                afiseazaToast(`Echipa „${nume}” a fost înscrisă.`, 'succes');
+                afiseazaToast(`Echipa „${nume}” a fost adăugată.`, 'succes');
                 await sincronizeazaTot();
-            } else {
-                afiseazaToast(res.error, 'eroare');
-            }
+            } else afiseazaToast(res.error, 'eroare');
         }
 
         async function deschideModalEdit(id) {
@@ -1318,25 +1512,21 @@
             const res = await EsportsAPI.request('PUT', `/api/echipe/${id}`, { nume: numeNou }, sesiune.rol);
             if (res.status === 200) {
                 inchideModalEdit();
-                afiseazaToast(`Echipa a fost redenumită în „${numeNou}”.`, 'succes');
+                afiseazaToast(`Echipă redenumită în „${numeNou}”.`, 'succes');
                 await sincronizeazaTot();
-            } else {
-                afiseazaToast(res.error, 'eroare');
-            }
+            } else afiseazaToast(res.error, 'eroare');
         }
 
         async function stergeEchipa(id) {
             const res = await EsportsAPI.request('DELETE', `/api/echipe/${id}`, null, sesiune.rol);
             if (res.status === 200) {
-                afiseazaToast(`Echipa #${id} a fost ștearsă (CASCADE).`, 'info');
+                afiseazaToast(`Echipa #${id} ștearsă (CASCADE).`, 'info');
                 await sincronizeazaTot();
-            } else {
-                afiseazaToast(res.error, 'eroare');
-            }
+            } else afiseazaToast(res.error, 'eroare');
         }
 
         // ============================================================
-        // RANDARE MECIURI (BROADCAST SCOREBOARD STYLE)
+        // 6. RANDARE MECIURI
         // ============================================================
         function randeazaMeciuri(lista) {
             const cont = document.getElementById('lista-meciuri');
@@ -1350,58 +1540,56 @@
                 const isLive = m.status === 'In Desfasurare';
                 const isFin = m.status === 'Finalizat';
 
-                const badgeHtml = isLive
-                    ? '<span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/35"><span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>LIVE</span>'
+                const statusHtml = isLive
+                    ? '<span class="inline-flex items-center gap-2 tech-label text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>LIVE IN DESFASURARE</span>'
                     : (isFin
-                        ? '<span class="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">FINALIZAT</span>'
-                        : '<span class="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">PROGRAMAT</span>');
+                        ? '<span class="tech-label text-white/50">FINALIZAT</span>'
+                        : '<span class="tech-label text-white/35">PROGRAMAT</span>');
 
                 const p1 = Math.min(100, Math.round((m.scor1 / 13) * 100));
                 const p2 = Math.min(100, Math.round((m.scor2 / 13) * 100));
 
                 cont.innerHTML += `
-                    <div class="spotlight-card rounded-2xl p-4 ${isLive ? 'border-red-500/40' : ''}">
-                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-white/[0.06]">
-                            <div class="flex items-center gap-2.5">
-                                ${badgeHtml}
-                                <span class="font-display font-bold text-xs uppercase tracking-wider text-zinc-300">${m.runda}</span>
-                                <span class="font-mono text-[10px] text-zinc-500">#${m.id}</span>
+                    <div class="cyber-card ${isLive ? 'shimmer-border' : ''} p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-white/[0.06]">
+                            <div class="flex items-center gap-3">
+                                ${statusHtml}
+                                <span class="text-white/20">•</span>
+                                <span class="font-serif text-base text-white/85">${m.runda}</span>
+                                <span class="font-mono text-[10px] text-white/30">#${m.id}</span>
                             </div>
-                            <div class="flex items-center gap-1.5">
-                                ${m.status === 'Programat' ? `<button onclick="pornesteMeciLive(${m.id})" class="${poateModifica ? '' : 'btn-disabled'} px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-[11px] font-mono font-semibold transition">▶ Live</button>` : ''}
-                                <button onclick="actualizeazaMeci(${m.id})" class="${poateModifica ? '' : 'btn-disabled'} px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/35 text-amber-300 text-[11px] font-medium transition">Update</button>
-                                <button onclick="stergeMeci(${m.id})" class="${poateSterge ? '' : 'btn-disabled'} px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/35 text-red-400 text-[11px] font-medium transition">Delete</button>
+                            <div class="flex items-center gap-2">
+                                ${m.status === 'Programat' ? `<button onclick="pornesteMeciLive(${m.id})" class="${poateModifica ? '' : 'btn-disabled'} px-3.5 py-1 rounded-full border border-emerald-500/45 bg-emerald-500/10 text-emerald-300 text-[11px] transition">▶ Live</button>` : ''}
+                                <button onclick="actualizeazaMeci(${m.id})" class="${poateModifica ? '' : 'btn-disabled'} px-3.5 py-1 rounded-full border border-white/15 hover:border-emerald-400/50 text-white/75 hover:text-emerald-300 text-[11px] transition">Update</button>
+                                <button onclick="stergeMeci(${m.id})" class="${poateSterge ? '' : 'btn-disabled'} px-3.5 py-1 rounded-full border border-white/10 hover:border-red-400/50 text-white/45 hover:text-red-300 text-[11px] transition">Delete</button>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-11 items-center gap-2">
-                            <!-- Echipa 1 -->
-                            <div class="col-span-4 flex items-center justify-end gap-2.5 text-right">
-                                <span class="entity-hover font-display font-bold text-sm md:text-base ${m.castigatorId === e1.id ? 'text-orange-400' : 'text-white'}" data-entity-type="echipa" data-entity-id="${e1.id}">${e1.nume}</span>
-                                <span class="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 font-display font-bold text-xs text-zinc-300 hidden sm:flex items-center justify-center shrink-0">${e1.tag}</span>
+                            <div class="col-span-4 flex items-center justify-end gap-3 text-right">
+                                <span class="entity-hover font-serif text-lg md:text-xl ${m.castigatorId === e1.id ? 'text-emerald-400 italic' : 'text-white'}" data-entity-type="echipa" data-entity-id="${e1.id}">${e1.nume}</span>
+                                <span class="hidden sm:flex w-9 h-9 rounded-full bg-white/[0.03] border border-white/10 font-tech text-[11px] text-white/70 items-center justify-center shrink-0">${e1.tag}</span>
                             </div>
 
-                            <!-- Scor -->
-                            <div class="col-span-3 flex items-center justify-center gap-1.5">
-                                <input id="scor1-${m.id}" type="number" min="0" value="${m.scor1}" ${poateModifica ? '' : 'disabled'} class="pro-input w-12 rounded-lg text-center py-1.5 font-mono font-bold text-base ${m.castigatorId === e1.id ? 'text-orange-400 border-orange-500/40' : ''}">
-                                <span class="font-mono text-zinc-600 font-bold">:</span>
-                                <input id="scor2-${m.id}" type="number" min="0" value="${m.scor2}" ${poateModifica ? '' : 'disabled'} class="pro-input w-12 rounded-lg text-center py-1.5 font-mono font-bold text-base ${m.castigatorId === e2.id ? 'text-orange-400 border-orange-500/40' : ''}">
+                            <div class="col-span-3 flex items-center justify-center gap-2">
+                                <input id="scor1-${m.id}" type="number" min="0" value="${m.scor1}" ${poateModifica ? '' : 'disabled'} class="cyber-input w-12 text-center py-1.5 font-mono text-base ${m.castigatorId === e1.id ? 'text-emerald-400 border-emerald-500/45' : ''}">
+                                <span class="font-mono text-white/25">:</span>
+                                <input id="scor2-${m.id}" type="number" min="0" value="${m.scor2}" ${poateModifica ? '' : 'disabled'} class="cyber-input w-12 text-center py-1.5 font-mono text-base ${m.castigatorId === e2.id ? 'text-emerald-400 border-emerald-500/45' : ''}">
                             </div>
 
-                            <!-- Echipa 2 -->
-                            <div class="col-span-4 flex items-center justify-start gap-2.5 text-left">
-                                <span class="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 font-display font-bold text-xs text-zinc-300 hidden sm:flex items-center justify-center shrink-0">${e2.tag}</span>
-                                <span class="entity-hover font-display font-bold text-sm md:text-base ${m.castigatorId === e2.id ? 'text-orange-400' : 'text-white'}" data-entity-type="echipa" data-entity-id="${e2.id}">${e2.nume}</span>
+                            <div class="col-span-4 flex items-center justify-start gap-3 text-left">
+                                <span class="hidden sm:flex w-9 h-9 rounded-full bg-white/[0.03] border border-white/10 font-tech text-[11px] text-white/70 items-center justify-center shrink-0">${e2.tag}</span>
+                                <span class="entity-hover font-serif text-lg md:text-xl ${m.castigatorId === e2.id ? 'text-emerald-400 italic' : 'text-white'}" data-entity-type="echipa" data-entity-id="${e2.id}">${e2.nume}</span>
                             </div>
                         </div>
 
-                        <!-- Bara progres MR12 spre 13 runde -->
-                        <div class="grid grid-cols-2 gap-3 mt-3.5">
-                            <div class="h-1 bg-zinc-900 rounded-full overflow-hidden flex justify-end">
-                                <div class="h-full ${m.castigatorId === e1.id ? 'bg-orange-500' : 'bg-zinc-600'} transition-all duration-500" style="width:${p1}%"></div>
+                        <!-- Bara progres MR12 -->
+                        <div class="grid grid-cols-2 gap-4 mt-5">
+                            <div class="h-[2px] bg-white/[0.06] rounded-full overflow-hidden flex justify-end">
+                                <div class="h-full ${m.castigatorId === e1.id || isLive ? 'bg-emerald-400' : 'bg-white/30'} transition-all duration-700" style="width:${p1}%"></div>
                             </div>
-                            <div class="h-1 bg-zinc-900 rounded-full overflow-hidden">
-                                <div class="h-full ${m.castigatorId === e2.id ? 'bg-orange-500' : 'bg-zinc-600'} transition-all duration-500" style="width:${p2}%"></div>
+                            <div class="h-[2px] bg-white/[0.06] rounded-full overflow-hidden">
+                                <div class="h-full ${m.castigatorId === e2.id || isLive ? 'bg-emerald-400' : 'bg-white/30'} transition-all duration-700" style="width:${p2}%"></div>
                             </div>
                         </div>
                     </div>
@@ -1416,21 +1604,17 @@
             const startLive = document.getElementById('chk-start-live').checked;
             const res = await EsportsAPI.request('POST', '/api/meciuri', { runda, echipa1Id, echipa2Id, startLive }, sesiune.rol);
             if (res.status === 201) {
-                afiseazaToast(`Meciul „${runda}” a fost programat.`, 'succes');
+                afiseazaToast(`Meciul „${runda}” a fost creat.`, 'succes');
                 await sincronizeazaTot();
-            } else {
-                afiseazaToast(res.error, 'eroare');
-            }
+            } else afiseazaToast(res.error, 'eroare');
         }
 
         async function pornesteMeciLive(id) {
             const res = await EsportsAPI.request('PATCH', `/api/meciuri/${id}`, { status: 'In Desfasurare' }, sesiune.rol);
             if (res.status === 200) {
-                afiseazaToast(`Meciul #${id} a intrat în modul LIVE.`, 'info');
+                afiseazaToast(`Meciul #${id} a trecut pe LIVE.`, 'succes');
                 await sincronizeazaTot();
-            } else {
-                afiseazaToast(res.error, 'eroare');
-            }
+            } else afiseazaToast(res.error, 'eroare');
         }
 
         async function actualizeazaMeci(id) {
@@ -1440,9 +1624,7 @@
             if (res.status === 200) {
                 afiseazaToast(`Scor actualizat: ${scor1} : ${scor2}`, 'succes');
                 await sincronizeazaTot();
-            } else {
-                afiseazaToast(res.error, 'eroare');
-            }
+            } else afiseazaToast(res.error, 'eroare');
         }
 
         async function stergeMeci(id) {
@@ -1450,18 +1632,16 @@
             if (res.status === 200) {
                 afiseazaToast(`Meciul #${id} a fost șters.`, 'info');
                 await sincronizeazaTot();
-            } else {
-                afiseazaToast(res.error, 'eroare');
-            }
+            } else afiseazaToast(res.error, 'eroare');
         }
 
         // ============================================================
-        // RANDARE JUCATORI
+        // 7. RANDARE JUCATORI
         // ============================================================
         function randeazaJucatori(listaSursa) {
             const lista = listaSursa || jucatoriCache;
-            document.getElementById('badge-volum-date').innerText = `${lista.length.toLocaleString('ro-RO')} înregistrări`;
-            document.getElementById('jucatori-count-header').innerText = lista.length.toLocaleString('ro-RO');
+            document.getElementById('badge-volum-date').innerText = `${lista.length.toLocaleString('ro-RO')} ÎNREGISTRĂRI ACTIVE`;
+            document.getElementById('jucatori-count-header').innerText = `${lista.length.toLocaleString('ro-RO')} JUCĂTORI`;
 
             const filtru = (document.getElementById('cauta-jucator').value || '').toLowerCase();
             const filtrati = lista.filter(j => j.nickname.toLowerCase().includes(filtru) || j.tara.toLowerCase().includes(filtru));
@@ -1471,33 +1651,31 @@
 
             filtrati.slice(0, 20).forEach(j => {
                 const ech = echipeCache.find(e => e.id === j.echipaId);
-                const f = calculeazaNivelFaceit(j.elo);
+                const lvl = calculeazaNivelFaceit(j.elo);
                 tbody.innerHTML += `
-                    <tr class="pro-row">
-                        <td class="py-3 px-3 font-mono text-xs text-zinc-500">#${j.id}</td>
-                        <td class="py-3 px-3">
-                            <span class="entity-hover font-semibold text-white text-sm" data-entity-type="jucator" data-entity-id="${j.id}">${j.nickname}</span>
+                    <tr class="hover:bg-white/[0.02] transition">
+                        <td class="py-3.5 px-3 font-mono text-xs text-white/35">#${j.id}</td>
+                        <td class="py-3.5 px-3">
+                            <span class="entity-hover font-serif text-base text-white" data-entity-type="jucator" data-entity-id="${j.id}">${j.nickname}</span>
                         </td>
-                        <td class="py-3 px-3 text-xs text-zinc-400">${j.tara}</td>
-                        <td class="py-3 px-3 text-xs">
-                            ${ech ? `<span class="entity-hover text-zinc-300" data-entity-type="echipa" data-entity-id="${ech.id}">${ech.nume}</span>` : '<span class="text-zinc-600">-</span>'}
+                        <td class="py-3.5 px-3 text-xs text-white/55">${j.tara}</td>
+                        <td class="py-3.5 px-3 text-xs">
+                            ${ech ? `<span class="entity-hover text-white/75" data-entity-type="echipa" data-entity-id="${ech.id}">${ech.nume}</span>` : '<span class="text-white/25">-</span>'}
                         </td>
-                        <td class="py-3 px-3"><span class="px-2 py-0.5 rounded bg-white/[0.04] border border-white/10 text-[11px] font-mono text-zinc-300">${j.rol}</span></td>
-                        <td class="py-3 px-3">
-                            <div class="inline-flex items-center gap-1.5">
-                                <span class="px-1.5 py-0.5 rounded border text-[10px] font-mono font-bold ${f.cls}">L${f.lvl}</span>
-                                <span class="font-mono font-bold text-orange-400 text-xs">${j.elo}</span>
-                            </div>
+                        <td class="py-3.5 px-3"><span class="tech-label px-3 py-1 rounded-full bg-white/[0.03] border border-white/10 text-white/65">${j.rol}</span></td>
+                        <td class="py-3.5 px-3 font-mono text-xs">
+                            <span class="text-emerald-400 font-semibold">${j.elo}</span>
+                            <span class="text-white/35 ml-1.5">L${lvl}</span>
                         </td>
-                        <td class="py-3 px-3 text-right">
-                            <button onclick="stergeJucator(${j.id})" class="${poateSterge ? '' : 'btn-disabled'} text-red-400 hover:text-red-300 text-xs font-medium transition">Delete</button>
+                        <td class="py-3.5 px-3 text-right">
+                            <button onclick="stergeJucator(${j.id})" class="${poateSterge ? '' : 'btn-disabled'} text-xs text-white/40 hover:text-red-400 transition">Delete</button>
                         </td>
                     </tr>
                 `;
             });
 
             if (filtrati.length > 20) {
-                tbody.innerHTML += `<tr><td colspan="7" class="py-3 text-center text-xs font-mono text-zinc-500 bg-black/30">... și încă ${(filtrati.length - 20).toLocaleString('ro-RO')} jucători (folosește filtrul de căutare).</td></tr>`;
+                tbody.innerHTML += `<tr><td colspan="7" class="py-4 text-center tech-label text-white/40">+ ${(filtrati.length - 20).toLocaleString('ro-RO')} ALȚI JUCĂTORI (FOLOSEȘTE FILTRUL)</td></tr>`;
             }
         }
 
@@ -1506,17 +1684,15 @@
             if (res.status === 200) {
                 afiseazaToast(`Jucătorul #${id} a fost șters.`, 'info');
                 await sincronizeazaTot();
-            } else {
-                afiseazaToast(res.error, 'eroare');
-            }
+            } else afiseazaToast(res.error, 'eroare');
         }
 
         // ============================================================
-        // PERFORMANTA & BENCHMARK (ETAPA 4)
+        // 8. PERFORMANTA & COUNT-UP BENCHMARK (ETAPA 4)
         // ============================================================
         async function genereazaLoadTest() {
             const res = await EsportsAPI.request('POST', '/api/perf/generate', { count: 10000 }, sesiune.rol);
-            afiseazaToast(`10.000 jucători generați în ${res.data.insertMs} ms.`, 'succes');
+            afiseazaToast(`10.000 înregistrări inserate în ${res.data.insertMs} ms.`, 'succes');
             await sincronizeazaTot();
             await ruleazaBenchmark();
         }
@@ -1528,11 +1704,13 @@
             }
             const res = await EsportsAPI.request('GET', '/api/perf/benchmark', null, sesiune.rol);
             const d = res.data;
-            document.getElementById('timp-fara-index').innerText = `${d.durataFara} ms`;
-            document.getElementById('timp-cu-index').innerText = `${d.durataCu} ms`;
+
+            animaCountUp(document.getElementById('timp-fara-index'), d.durataFara, ' ms', 2);
+            animaCountUp(document.getElementById('timp-cu-index'), d.durataCu, ' ms', 2);
+
             document.getElementById('bara-fara-index').style.width = '100%';
             document.getElementById('bara-cu-index').style.width = `${Math.max(5, Math.min(90, (d.durataCu / d.durataFara) * 100))}%`;
-            document.getElementById('rezultat-accelerare').innerText = `Accelerare ${d.factor}x (${d.gasiti} rezultate găsite)`;
+            document.getElementById('rezultat-accelerare').innerText = `${d.factor}x mai rapid cu B-Tree (${d.gasiti} rezultate)`;
         }
 
         async function reseteazaDB() {
@@ -1541,13 +1719,13 @@
             document.getElementById('timp-cu-index').innerText = '-- ms';
             document.getElementById('bara-fara-index').style.width = '0%';
             document.getElementById('bara-cu-index').style.width = '0%';
-            document.getElementById('rezultat-accelerare').innerText = 'Baza de date a fost resetată la fixtures';
-            afiseazaToast('Baza de date a fost resetată la fixtures inițiale.', 'info');
+            document.getElementById('rezultat-accelerare').innerText = 'Baza de date resetată la fixtures';
+            afiseazaToast('Baza de date resetată la starea inițială.', 'info');
             await sincronizeazaTot();
         }
 
         // ============================================================
-        // RAPOARTE AGREGATE & EXPORT (ETAPA 5)
+        // 9. RAPOARTE PARAMETRIZATE & EXPORT (ETAPA 5)
         // ============================================================
         function curataDiacritice(str) {
             return String(str ?? '')
@@ -1562,7 +1740,6 @@
             const statusFiltru = document.getElementById('rep-filtru-status')?.value || 'TOATE';
             const taraFiltru = document.getElementById('rep-filtru-tara')?.value || 'TOATE';
             const eloMin = parseInt(document.getElementById('rep-filtru-elo')?.value) || 0;
-
             const mapEchipe = new Map(echipeCache.map(e => [e.id, e.nume]));
 
             const echipeAgregate = echipeCache.map(e => {
@@ -1619,7 +1796,7 @@
             document.getElementById('kpi-meciuri').innerText = r.kpi.totalMeciuri;
             document.getElementById('kpi-meciuri-sub').innerText = `${r.kpi.meciuriFinalizate} finalizate din selecție`;
             document.getElementById('kpi-jucatori').innerText = r.kpi.totalJucatori.toLocaleString('ro-RO');
-            document.getElementById('kpi-elo-mediu').innerText = `ELO mediu: ${r.kpi.eloMediuGlobal}`;
+            document.getElementById('kpi-elo-mediu').innerText = `Medie ELO: ${r.kpi.eloMediuGlobal}`;
             document.getElementById('kpi-mvp').innerText = r.kpi.mvp ? r.kpi.mvp.Nickname : 'N/A';
             document.getElementById('kpi-mvp-elo').innerText = r.kpi.mvp ? `${r.kpi.mvp.Rank_ELO} ELO • ${r.kpi.mvp.Echipa}` : '-';
             document.getElementById('kpi-lider').innerText = r.kpi.lider ? r.kpi.lider.Nume_Echipa : 'N/A';
@@ -1632,7 +1809,7 @@
             const r = await obtineDateRaport();
 
             doc.setFontSize(18);
-            doc.setTextColor(255, 85, 0);
+            doc.setTextColor(16, 185, 129);
             doc.text('ESPORTS ARENA - Raport Analitic Turneu CS2', 14, 18);
 
             doc.setFontSize(9);
@@ -1641,7 +1818,7 @@
             doc.text(curataDiacritice(`Filtre: Status=${r.filtre.statusFiltru} | Tara=${r.filtre.taraFiltru} | ELO>=${r.filtre.eloMin}`), 14, 29);
 
             doc.setFontSize(12);
-            doc.setTextColor(0, 0, 0);
+            doc.setTextColor(10, 10, 10);
             doc.text('1. Indicatori Sumari (KPI)', 14, 38);
             doc.autoTable({
                 startY: 41,
@@ -1652,7 +1829,7 @@
                     ['MVP Selectie (Top ELO)', r.kpi.mvp ? curataDiacritice(`${r.kpi.mvp.Nickname} - ${r.kpi.mvp.Rank_ELO} ELO (${r.kpi.mvp.Echipa})`) : 'N/A'],
                     ['Echipa Lidera', r.kpi.lider ? curataDiacritice(`${r.kpi.lider.Nume_Echipa} (${r.kpi.lider.Victorii} victorii, Win Rate ${r.kpi.lider.Win_Rate})`) : 'N/A']
                 ],
-                headStyles: { fillColor: [20, 22, 28] },
+                headStyles: { fillColor: [15, 15, 15] },
                 styles: { fontSize: 9 }
             });
 
@@ -1666,7 +1843,7 @@
                     curataDiacritice(e.Nume_Echipa), e.Tag, curataDiacritice(e.Capitan),
                     e.ELO_Mediu, e.Meciuri_Jucate, e.Victorii, e.Win_Rate
                 ]),
-                headStyles: { fillColor: [255, 85, 0] },
+                headStyles: { fillColor: [16, 185, 129] },
                 styles: { fontSize: 9 }
             });
 
@@ -1682,7 +1859,7 @@
                     `${m.Scor_E1} : ${m.Scor_E2}`, curataDiacritice(m.Echipa_2),
                     curataDiacritice(m.Castigator), curataDiacritice(m.Status)
                 ]),
-                headStyles: { fillColor: [30, 34, 42] },
+                headStyles: { fillColor: [24, 24, 27] },
                 styles: { fontSize: 8.5 }
             });
 
@@ -1697,12 +1874,12 @@
                     idx + 1, curataDiacritice(j.Nickname), curataDiacritice(j.Tara),
                     curataDiacritice(j.Echipa), curataDiacritice(j.Rol), j.Rank_ELO
                 ]),
-                headStyles: { fillColor: [14, 116, 144] },
+                headStyles: { fillColor: [16, 185, 129] },
                 styles: { fontSize: 8.5 }
             });
 
             doc.save('Raport_Turneu_Esports.pdf');
-            EsportsAPI._emitLog('EXPORT', '/api/rapoarte/pdf', 200, 'PDF descărcat.', 'perf');
+            EsportsAPI._emitLog('EXPORT', '/api/rapoarte/pdf', 200, 'PDF generat și descărcat.', 'perf');
             afiseazaToast('Raportul PDF a fost descărcat.', 'succes');
         }
 
@@ -1737,7 +1914,7 @@
             let lista = tip === 'echipe' ? r.echipeAgregate : (tip === 'meciuri' ? r.meciuriFiltrate : r.jucatoriFiltrati);
             let numeFisier = tip === 'echipe' ? 'Raport_Clasament_Echipe.csv' : (tip === 'meciuri' ? 'Raport_Meciuri_Filtrate.csv' : 'Raport_Jucatori_Filtrati.csv');
 
-            if (!lista.length) return afiseazaToast('Nu există înregistrări pentru filtrele selectate.', 'eroare');
+            if (!lista.length) return afiseazaToast('Nu există date pentru filtrele selectate.', 'eroare');
 
             const headers = Object.keys(lista[0]);
             const rows = lista.map(obj => headers.map(h => `"${String(obj[h] ?? '').replace(/"/g, '""')}"`).join(','));
