@@ -698,6 +698,124 @@ export default async function handler(req, res) {
                 log: `Steam + FACEIT sincronizat în Neon DB: ${nick} | ELO ${eloReal} | CS2 ${payload.steam.cs2Hours ?? 'Privat'}h`
             });
         }
+        // 17. GET /api/faceit/matches/:playerId (Ultimele 5 meciuri + scoreboard complet 5v5)
+        if (method === 'GET' && endpoint.startsWith('/api/faceit/matches/')) {
+            const playerId = endpoint.split('/').pop();
+            if (!playerId) return res.status(400).json({ error: 'Lipsește FACEIT player_id.' });
+            if (!process.env.FACEIT_API_KEY) {
+                return res.status(500).json({ error: 'Lipsește variabila FACEIT_API_KEY din Vercel.' });
+            }
+
+            const headers = { Authorization: `Bearer ${process.env.FACEIT_API_KEY}` };
+            let histRes = await fetch(
+                `https://open.faceit.com/data/v4/players/${encodeURIComponent(playerId)}/history?game=cs2&offset=0&limit=5`,
+                { headers }
+            );
+            let histData = histRes.ok ? await histRes.json() : { items: [] };
+            if (!Array.isArray(histData.items) || !histData.items.length) {
+                const fb = await fetch(
+                    `https://open.faceit.com/data/v4/players/${encodeURIComponent(playerId)}/history?game=csgo&offset=0&limit=5`,
+                    { headers }
+                );
+                if (fb.ok) histData = await fb.json();
+            }
+
+            const items = Array.isArray(histData.items) ? histData.items.slice(0, 5) : [];
+            if (!items.length) {
+                return res.status(200).json({ data: [], log: 'Niciun meci recent găsit pe FACEIT.' });
+            }
+
+            const details = await Promise.allSettled(
+                items.map(it =>
+                    fetch(`https://open.faceit.com/data/v4/matches/${encodeURIComponent(it.match_id)}/stats`, { headers })
+                        .then(r => (r.ok ? r.json() : null))
+                )
+            );
+
+            const cleanMap = (raw) => {
+                if (!raw) return 'Unknown';
+                const stripped = String(raw).replace(/^de_/i, '');
+                return stripped.charAt(0).toUpperCase() + stripped.slice(1);
+            };
+
+            const sortPlayers = (arr) => [...arr].sort((a, b) => {
+                if (b.kills !== a.kills) return b.kills - a.kills;
+                if (b.adr !== a.adr) return b.adr - a.adr;
+                if (b.kd !== a.kd) return b.kd - a.kd;
+                return a.deaths - b.deaths;
+            });
+
+            const matches = [];
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                const statJson = details[i].status === 'fulfilled' ? details[i].value : null;
+                const round = statJson?.rounds?.[0];
+                if (!round || !Array.isArray(round.teams) || round.teams.length < 2) continue;
+
+                const parsedTeams = round.teams.map(t => {
+                    const players = (t.players || []).map(p => {
+                        const ps = p.player_stats || {};
+                        return {
+                            playerId: p.player_id,
+                            nickname: p.nickname || 'Unknown',
+                            kills: Number(ps.Kills) || 0,
+                            assists: Number(ps.Assists) || 0,
+                            deaths: Number(ps.Deaths) || 0,
+                            kd: parseFloat(ps['K/D Ratio']) || 0,
+                            adr: parseFloat(ps.ADR) || 0,
+                            hsPercent: Number(ps['Headshots %']) || 0,
+                            mvps: Number(ps.MVPs) || 0,
+                            isMe: p.player_id === playerId
+                        };
+                    });
+                    const sorted = sortPlayers(players).map((p, idx) => ({ ...p, teamRank: idx + 1 }));
+                    return {
+                        teamId: t.team_id,
+                        name: t.team_stats?.Team || 'Team',
+                        score: Number(t.team_stats?.['Final Score']) || 0,
+                        won: String(t.team_stats?.['Team Win']) === '1' || round.round_stats?.Winner === t.team_id,
+                        hasMe: sorted.some(p => p.isMe),
+                        players: sorted
+                    };
+                });
+
+                const myTeam = parsedTeams.find(t => t.hasMe) || parsedTeams[0];
+                const enemyTeam = parsedTeams.find(t => t !== myTeam) || parsedTeams[1];
+                const allSorted = sortPlayers([...myTeam.players, ...enemyTeam.players]);
+                const myPlayer = myTeam.players.find(p => p.isMe) || null;
+                const lobbyRank = myPlayer ? allSorted.findIndex(p => p.playerId === playerId) + 1 : null;
+
+                matches.push({
+                    matchId: item.match_id,
+                    map: cleanMap(round.round_stats?.Map),
+                    finishedAt: item.finished_at || item.started_at || null,
+                    faceitUrl: item.faceit_url ? item.faceit_url.replace('{lang}', 'en') : null,
+                    won: myTeam.won,
+                    myScore: myTeam.score,
+                    enemyScore: enemyTeam.score,
+                    myStats: myPlayer ? {
+                        kills: myPlayer.kills,
+                        assists: myPlayer.assists,
+                        deaths: myPlayer.deaths,
+                        kd: myPlayer.kd.toFixed(2),
+                        adr: myPlayer.adr ? myPlayer.adr.toFixed(1) : '-',
+                        hsPercent: myPlayer.hsPercent,
+                        mvps: myPlayer.mvps,
+                        teamRank: myPlayer.teamRank,
+                        teamSize: myTeam.players.length,
+                        lobbyRank,
+                        lobbySize: allSorted.length
+                    } : null,
+                    myTeam: { name: myTeam.name, score: myTeam.score, won: myTeam.won, players: myTeam.players },
+                    enemyTeam: { name: enemyTeam.name, score: enemyTeam.score, won: enemyTeam.won, players: enemyTeam.players }
+                });
+            }
+
+            return res.status(200).json({
+                data: matches,
+                log: `FACEIT Match History încărcat: ${matches.length} meciuri detaliate (5v5 Scoreboard)`
+            });
+        }
 
         return res.status(404).json({ error: `Endpoint inexistent: ${method} ${endpoint}` });
     } catch (err) {
