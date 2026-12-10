@@ -42,6 +42,45 @@ export default async function handler(req, res) {
             });
         }
 
+        // 1B. POST /api/auth/register (Cont nou -> INSERT in jucatori + utilizatori SHA-256)
+        if (method === 'POST' && endpoint === '/api/auth/register') {
+            const username = (body.username || '').trim();
+            const parola = (body.parola || '').trim();
+            const tara = (body.tara || 'Romania').trim();
+            const elo = Math.max(0, parseInt(body.elo) || 1200);
+
+            if (username.length < 3 || parola.length < 4) {
+                return res.status(400).json({ error: 'Username minim 3 caractere și parolă minim 4 caractere.' });
+            }
+
+            const exista = await sql`SELECT 1 FROM utilizatori WHERE LOWER(username) = LOWER(${username}) LIMIT 1`;
+            if (exista.length) {
+                return res.status(409).json({ error: 'Acest username este deja folosit.' });
+            }
+
+            const email = (body.email || '').trim() || `${username.toLowerCase().replace(/[^a-z0-9]/g, '')}_${Date.now()}@arena.gg`;
+            const passHash = hashPassword(parola);
+
+            const [juc] = await sql`
+                INSERT INTO jucatori (nickname, email, rank_elo, tara)
+                VALUES (${username}, ${email}, ${elo}, ${tara})
+                ON CONFLICT (nickname) DO UPDATE SET rank_elo = EXCLUDED.rank_elo
+                RETURNING id_jucator
+            `;
+
+            const [u] = await sql`
+                INSERT INTO utilizatori (username, parola_hash, rol, id_jucator_asociat)
+                VALUES (${username}, ${passHash}, 'JUCATOR', ${juc.id_jucator})
+                RETURNING id_utilizator, username, rol
+            `;
+
+            const token = Buffer.from(`${u.username}:${u.rol}:${Date.now()}`).toString('base64');
+            return res.status(201).json({
+                data: { username: u.username, rol: u.rol, nume: u.username, token },
+                log: `Cont creat în Neon (SHA-256): ${u.username} (JUCATOR)`
+            });
+        }
+
         // 2. GET /api/echipe (din vederea v_clasament_echipe)
         if (method === 'GET' && endpoint === '/api/echipe') {
             const rows = await sql`
@@ -129,12 +168,75 @@ export default async function handler(req, res) {
             return res.status(200).json({ log: `DELETE FROM echipe WHERE id_echipa=${id} (CASCADE)` });
         }
 
-        // 6. GET /api/meciuri
+        // 5B. GET /api/turnee (Lista turnee + echipe inscrise)
+        if (method === 'GET' && endpoint === '/api/turnee') {
+            const rows = await sql`
+                SELECT
+                    t.id_turneu AS id,
+                    t.titlu,
+                    t.joc,
+                    t.max_echipe AS "maxEchipe",
+                    t.fond_premiere::float AS "fondPremiere",
+                    t.status,
+                    COALESCE(array_agg(it.id_echipa) FILTER (WHERE it.id_echipa IS NOT NULL), '{}') AS "echipeInscrise"
+                FROM turnee t
+                LEFT JOIN inscrieri_turneu it ON it.id_turneu = t.id_turneu
+                GROUP BY t.id_turneu
+                ORDER BY t.id_turneu ASC
+            `;
+            return res.status(200).json({ data: rows });
+        }
+
+        // 5C. POST /api/turnee (Creeaza turneu nou)
+        if (method === 'POST' && endpoint === '/api/turnee') {
+            if (role === 'JUCATOR') {
+                return res.status(403).json({ error: 'Acces interzis (403): Doar ADMIN și ORGANIZATOR pot crea turnee.' });
+            }
+            if (!body.titlu || !body.titlu.trim()) {
+                return res.status(400).json({ error: 'Introdu titlul turneului.' });
+            }
+            const maxEch = Math.max(2, parseInt(body.maxEchipe) || 8);
+            const fond = Math.max(0, parseFloat(body.fondPremiere) || 5000);
+            const [t] = await sql`
+                INSERT INTO turnee (titlu, joc, max_echipe, fond_premiere, status)
+                VALUES (${body.titlu.trim()}, 'Counter-Strike 2', ${maxEch}, ${fond}, 'Activ')
+                RETURNING id_turneu AS id, titlu, joc, max_echipe AS "maxEchipe", fond_premiere::float AS "fondPremiere", status
+            `;
+            return res.status(201).json({
+                data: { ...t, echipeInscrise: [] },
+                log: `INSERT INTO turnee (${t.titlu}) — Prize Pool $${fond}`
+            });
+        }
+
+        // 5D. POST /api/turnee/:id/inscrieri (Inscrie o echipa intr-un turneu - M:N)
+        if (method === 'POST' && /^\/api\/turnee\/\d+\/inscrieri$/.test(endpoint)) {
+            const turneuId = parseInt(endpoint.split('/')[3]);
+            const echipaId = parseInt(body.echipaId);
+            if (!echipaId) return res.status(400).json({ error: 'Selectează o echipă validă.' });
+
+            await sql`
+                INSERT INTO inscrieri_turneu (id_turneu, id_echipa, seed_nr)
+                VALUES (
+                    ${turneuId},
+                    ${echipaId},
+                    (SELECT COALESCE(MAX(seed_nr), 0) + 1 FROM inscrieri_turneu WHERE id_turneu = ${turneuId})
+                )
+                ON CONFLICT (id_turneu, id_echipa) DO NOTHING
+            `;
+            return res.status(201).json({
+                data: { turneuId, echipaId },
+                log: `INSERT INTO inscrieri_turneu (turneu #${turneuId}, echipa #${echipaId})`
+            });
+        }
+
+        // 6. GET /api/meciuri (include turneuId + harta CS2)
         if (method === 'GET' && endpoint === '/api/meciuri') {
             const rows = await sql`
                 SELECT
                     id_meci AS id,
+                    id_turneu AS "turneuId",
                     runda,
+                    COALESCE(harta, 'TBD') AS harta,
                     id_echipa1 AS "echipa1Id",
                     id_echipa2 AS "echipa2Id",
                     scor_echipa1 AS scor1,
@@ -147,7 +249,7 @@ export default async function handler(req, res) {
             return res.status(200).json({ data: rows });
         }
 
-        // 7. POST /api/meciuri
+        // 7. POST /api/meciuri (suporta turneuId + harta)
         if (method === 'POST' && endpoint === '/api/meciuri') {
             if (role === 'JUCATOR') {
                 return res.status(403).json({ error: 'Acces interzis (403): Rolul JUCĂTOR nu poate programa meciuri.' });
@@ -155,25 +257,41 @@ export default async function handler(req, res) {
             if (Number(body.echipa1Id) === Number(body.echipa2Id)) {
                 return res.status(400).json({ error: 'Constrângere CHECK: O echipă nu poate juca împotriva ei însăși.' });
             }
+            const turneuId = parseInt(body.turneuId) || 1;
+            const harta = body.harta || 'TBD';
             const status = body.startLive ? 'In Desfasurare' : 'Programat';
             const [m] = await sql`
-                INSERT INTO meciuri (id_turneu, id_echipa1, id_echipa2, runda, status_meci)
-                VALUES (1, ${body.echipa1Id}, ${body.echipa2Id}, ${body.runda || 'Meci Oficial'}, ${status})
-                RETURNING id_meci AS id, runda, id_echipa1 AS "echipa1Id", id_echipa2 AS "echipa2Id",
+                INSERT INTO meciuri (id_turneu, id_echipa1, id_echipa2, runda, harta, status_meci)
+                VALUES (${turneuId}, ${body.echipa1Id}, ${body.echipa2Id}, ${body.runda || 'Meci Oficial'}, ${harta}, ${status})
+                RETURNING id_meci AS id, id_turneu AS "turneuId", runda, COALESCE(harta, 'TBD') AS harta,
+                          id_echipa1 AS "echipa1Id", id_echipa2 AS "echipa2Id",
                           scor_echipa1 AS scor1, scor_echipa2 AS scor2, id_castigator AS "castigatorId", status_meci AS status
             `;
             return res.status(201).json({
                 data: m,
-                log: `INSERT INTO meciuri (${m.runda}) în Neon DB`
+                log: `INSERT INTO meciuri (${m.runda}, turneu #${turneuId}) în Neon DB`
             });
         }
 
-        // 8. PATCH /api/meciuri/:id
+        // 8. PATCH /api/meciuri/:id (Scoruri, LIVE sau Map Veto harta)
         if (method === 'PATCH' && endpoint.startsWith('/api/meciuri/')) {
             if (role === 'JUCATOR') {
                 return res.status(403).json({ error: 'Acces interzis (403): Doar ADMIN și ORGANIZATOR pot modifica meciuri.' });
             }
             const id = parseInt(endpoint.split('/').pop());
+
+            if (body.harta && body.scor1 === undefined && body.status === undefined) {
+                const [m] = await sql`
+                    UPDATE meciuri SET harta = ${body.harta}
+                    WHERE id_meci = ${id}
+                    RETURNING id_meci AS id, harta
+                `;
+                if (!m) return res.status(404).json({ error: 'Meci inexistent.' });
+                return res.status(200).json({
+                    data: m,
+                    log: `MAP VETO: Meci #${id} -> harta ${m.harta} salvată în Neon`
+                });
+            }
 
             if (body.status === 'In Desfasurare') {
                 const [m] = await sql`
@@ -250,21 +368,84 @@ export default async function handler(req, res) {
             });
         }
 
-        // 11. GET /api/jucatori
+        // 11. GET /api/jucatori (Jucatorii reali apar primii, inaintea celor de Load Test)
         if (method === 'GET' && endpoint === '/api/jucatori') {
             const rows = await sql`
-                SELECT DISTINCT ON (j.id_jucator)
-                    j.id_jucator AS id,
-                    j.nickname,
-                    j.tara,
-                    me.id_echipa AS "echipaId",
-                    COALESCE(me.rol, 'Rifler') AS rol,
-                    j.rank_elo AS elo
-                FROM jucatori j
-                LEFT JOIN membri_echipa me ON me.id_jucator = j.id_jucator
-                ORDER BY j.id_jucator ASC
+                SELECT * FROM (
+                    SELECT DISTINCT ON (j.id_jucator)
+                        j.id_jucator AS id,
+                        j.nickname,
+                        j.tara,
+                        me.id_echipa AS "echipaId",
+                        COALESCE(me.rol, 'Rifler') AS rol,
+                        j.rank_elo AS elo
+                    FROM jucatori j
+                    LEFT JOIN membri_echipa me ON me.id_jucator = j.id_jucator
+                    ORDER BY j.id_jucator ASC
+                ) sub
+                ORDER BY (CASE WHEN sub.nickname LIKE 'player_%' THEN 1 ELSE 0 END) ASC, sub.id DESC
             `;
             return res.status(200).json({ data: rows });
+        }
+
+        // 11B. POST /api/jucatori (Adaugare jucator nou + asignare optionala in echipa)
+        if (method === 'POST' && endpoint === '/api/jucatori') {
+            if (role === 'ORGANIZATOR') {
+                return res.status(403).json({ error: 'Acces interzis (403): Doar ADMIN și JUCĂTOR pot gestiona roster-ul.' });
+            }
+            const nickname = (body.nickname || '').trim();
+            if (!nickname) return res.status(400).json({ error: 'Introdu nickname-ul jucătorului.' });
+
+            const tara = (body.tara || 'Romania').trim();
+            const elo = Math.max(0, parseInt(body.elo) || 1500);
+            const rolCS2 = (body.rol || 'Rifler').trim();
+            const echipaId = parseInt(body.echipaId) || null;
+            const email = `${nickname.toLowerCase().replace(/[^a-z0-9]/g, '')}_${Date.now()}@arena.gg`;
+
+            const [juc] = await sql`
+                INSERT INTO jucatori (nickname, email, rank_elo, tara)
+                VALUES (${nickname}, ${email}, ${elo}, ${tara})
+                RETURNING id_jucator AS id, nickname, tara, rank_elo AS elo
+            `;
+
+            if (echipaId) {
+                await sql`
+                    INSERT INTO membri_echipa (id_echipa, id_jucator, rol)
+                    VALUES (${echipaId}, ${juc.id}, ${rolCS2})
+                    ON CONFLICT DO NOTHING
+                `;
+            }
+
+            return res.status(201).json({
+                data: { ...juc, echipaId, rol: rolCS2 },
+                log: `INSERT INTO jucatori (${nickname})${echipaId ? ` + membri_echipa (#${echipaId})` : ''}`
+            });
+        }
+
+        // 11C. PUT /api/jucatori/:id/echipa (Transfer / Asignare in membri_echipa)
+        if (method === 'PUT' && /^\/api\/jucatori\/\d+\/echipa$/.test(endpoint)) {
+            if (role === 'ORGANIZATOR') {
+                return res.status(403).json({ error: 'Acces interzis (403): Doar ADMIN și JUCĂTOR pot transfera jucători.' });
+            }
+            const id = parseInt(endpoint.split('/')[3]);
+            const echipaId = parseInt(body.echipaId) || null;
+            const rolCS2 = (body.rol || 'Rifler').trim();
+
+            await sql`DELETE FROM membri_echipa WHERE id_jucator = ${id}`;
+            if (echipaId) {
+                await sql`
+                    INSERT INTO membri_echipa (id_echipa, id_jucator, rol)
+                    VALUES (${echipaId}, ${id}, ${rolCS2})
+                    ON CONFLICT (id_echipa, id_jucator) DO UPDATE SET rol = EXCLUDED.rol
+                `;
+            }
+
+            return res.status(200).json({
+                data: { id, echipaId, rol: rolCS2 },
+                log: echipaId
+                    ? `TRANSFER: Jucător #${id} asignat la Echipa #${echipaId} (${rolCS2})`
+                    : `TRANSFER: Jucător #${id} trecut Free Agent`
+            });
         }
 
         // 12. DELETE /api/jucatori/:id
@@ -377,10 +558,10 @@ export default async function handler(req, res) {
                 (1, 10, 1), (1, 20, 2), (1, 30, 3)
             `;
             await sql`
-                INSERT INTO meciuri (id_meci, id_turneu, id_echipa1, id_echipa2, runda, scor_echipa1, scor_echipa2, id_castigator, status_meci) VALUES
-                (1000, 1, 10, 20, 'Semifinala 1', 13, 9, 10, 'Finalizat'),
-                (1001, 1, 10, 30, 'Finala Mare', 8, 7, NULL, 'In Desfasurare'),
-                (1002, 1, 20, 30, 'Meci Baraj', 0, 0, NULL, 'Programat')
+                INSERT INTO meciuri (id_meci, id_turneu, id_echipa1, id_echipa2, runda, harta, scor_echipa1, scor_echipa2, id_castigator, status_meci) VALUES
+                (1000, 1, 10, 20, 'Semifinala 1', 'Mirage', 13, 9, 10, 'Finalizat'),
+                (1001, 1, 10, 30, 'Finala Mare', 'Inferno', 8, 7, NULL, 'In Desfasurare'),
+                (1002, 1, 20, 30, 'Meci Baraj', 'TBD', 0, 0, NULL, 'Programat')
             `;
 
             await sql`SELECT setval(pg_get_serial_sequence('jucatori', 'id_jucator'), 6)`;
@@ -457,7 +638,6 @@ export default async function handler(req, res) {
             const eloReal = Number(cs2Faceit?.faceit_elo) || 1500;
             const steamEmail = `steam_${steamid}@steam.arena.gg`;
 
-            // Sincronizare automata (UPSERT) a profilului real in tabelul Jucatori din Neon
             let dbPlayerId = null;
             try {
                 const existing = await sql`
@@ -480,9 +660,7 @@ export default async function handler(req, res) {
                     `;
                     dbPlayerId = inserted.id_jucator;
                 }
-            } catch (dbErr) {
-                // Continuam afisarea statisticilor chiar daca apare un conflict izolat in DB
-            }
+            } catch (dbErr) {}
 
             const payload = {
                 dbPlayerId,
