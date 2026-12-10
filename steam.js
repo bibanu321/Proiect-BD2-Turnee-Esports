@@ -1,0 +1,290 @@
+// ==========================================================
+// MODUL STEAM OPENID 2.0 + FACEIT LIVE STATS (VERCEL + NEON)
+// Comunica direct cu /api/steam/:steamid pe acelasi server Vercel.
+// ==========================================================
+
+const STEAM_STATS_CACHE_KEY = 'esports_steam_stats_map_v1';
+const PRE_STEAM_SESSION_KEY = 'esports_pre_steam_session';
+
+function getSteamStatsMap() {
+    try {
+        return JSON.parse(localStorage.getItem(STEAM_STATS_CACHE_KEY) || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveSteamStatsForPlayer(dbPlayerId, data) {
+    if (!dbPlayerId) return;
+    const map = getSteamStatsMap();
+    map[String(dbPlayerId)] = {
+        steamId: data.steam.steamId,
+        avatar: data.steam.avatar,
+        status: data.steam.status,
+        cs2Hours: data.steam.cs2Hours,
+        vacBanned: data.steam.vacBanned,
+        faceitLevel: data.faceit?.level || null,
+        kd: data.faceit?.kd || null,
+        winRate: data.faceit?.winRate || null,
+        hsPercent: data.faceit?.hsPercent || null,
+        matches: data.faceit?.matches || null
+    };
+    try {
+        localStorage.setItem(STEAM_STATS_CACHE_KEY, JSON.stringify(map));
+    } catch (e) {}
+}
+
+// 1. Porneste redirect-ul real Steam OpenID 2.0
+function conecteazaCuSteam() {
+    // Daca esti deja logat ca Admin (cr255), pastram rolul la intoarcere
+    if (typeof sesiune !== 'undefined' && sesiune) {
+        sessionStorage.setItem(PRE_STEAM_SESSION_KEY, JSON.stringify(sesiune));
+    } else {
+        sessionStorage.removeItem(PRE_STEAM_SESSION_KEY);
+    }
+
+    const returnUrl = window.location.origin + window.location.pathname;
+    const realmUrl = window.location.origin + '/';
+    const params = new URLSearchParams({
+        'openid.ns': 'http://specs.openid.net/auth/2.0',
+        'openid.mode': 'checkid_setup',
+        'openid.return_to': returnUrl,
+        'openid.realm': realmUrl,
+        'openid.identity': 'http://specs.openid.net/auth/2.0/identifier_select',
+        'openid.claimed_id': 'http://specs.openid.net/auth/2.0/identifier_select'
+    });
+
+    window.location.href = `https://steamcommunity.com/openid/login?${params.toString()}`;
+}
+
+// 2. Injecteaza butoanele Steam in Login si in Navbar
+function injecteazaButoaneSteam() {
+    const steamSvg = `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658a3.387 3.387 0 0 1 1.912-.59c.064 0 .127.003.19.008l2.861-4.142V8.91a4.528 4.528 0 0 1 4.524-4.524c2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.606 0 11.979 0z"/></svg>`;
+
+    const loginForm = document.querySelector('#view-login form');
+    if (loginForm && !document.getElementById('btn-steam-login')) {
+        const wrap = document.createElement('div');
+        wrap.className = 'mt-4';
+        wrap.innerHTML = `
+            <div class="flex items-center gap-3 my-4">
+                <div class="h-px flex-1 bg-white/10"></div>
+                <span class="tech-label text-white/35">SAU</span>
+                <div class="h-px flex-1 bg-white/10"></div>
+            </div>
+            <button id="btn-steam-login" type="button" onclick="conecteazaCuSteam()"
+                class="w-full py-3 rounded-full border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-semibold transition flex items-center justify-center gap-2.5">
+                ${steamSvg}
+                <span>Conectează-te cu Steam</span>
+            </button>
+        `;
+        loginForm.insertAdjacentElement('afterend', wrap);
+    }
+
+    const badgeUser = document.getElementById('badge-user');
+    if (badgeUser && !document.getElementById('btn-nav-steam')) {
+        const btn = document.createElement('button');
+        btn.id = 'btn-nav-steam';
+        btn.type = 'button';
+        btn.onclick = conecteazaCuSteam;
+        btn.className = 'px-3.5 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-medium transition flex items-center gap-2';
+        btn.innerHTML = `${steamSvg}<span class="hidden sm:inline">Steam Sync</span>`;
+        badgeUser.insertAdjacentElement('beforebegin', btn);
+    }
+}
+
+// 3. Randeaza cardul cu statistici reale Steam + FACEIT sus in workspace
+function randeazaCardSteam(data) {
+    const mainEl = document.querySelector('#app-shell main');
+    if (!mainEl) return;
+
+    let banner = document.getElementById('steam-telemetry-banner');
+    if (!banner) {
+        banner = document.createElement('section');
+        banner.id = 'steam-telemetry-banner';
+        banner.className = 'mb-8';
+        mainEl.prepend(banner);
+    }
+
+    const s = data.steam;
+    const f = data.faceit;
+    const recentHtml = (f?.recentResults || []).map(r =>
+        `<span class="w-5 h-5 rounded-full text-[10px] font-mono font-bold inline-flex items-center justify-center ${r === '1' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-red-500/15 text-red-400 border border-red-500/35'}">${r === '1' ? 'W' : 'L'}</span>`
+    ).join('');
+
+    banner.innerHTML = `
+        <div class="cyber-card shimmer-border p-6 md:p-7">
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+                <div class="flex items-center gap-4">
+                    <img src="${s.avatar}" alt="${s.nickname}" class="w-16 h-16 rounded-2xl border border-emerald-500/40 object-cover shrink-0">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="tech-label text-emerald-400">STEAM + FACEIT • NEON SYNCED</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono ${s.vacBanned ? 'bg-red-500/20 text-red-400 border border-red-500/40' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'}">
+                                ${s.vacBanned ? 'VAC BAN' : 'VAC CLEAN'}
+                            </span>
+                            <span class="text-[11px] font-mono text-white/45">${s.status}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <h2 class="font-display font-bold text-2xl text-white">${f?.nickname || s.nickname}</h2>
+                            ${f?.level ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 font-mono text-xs font-semibold text-emerald-400">FACEIT LVL ${f.level}</span>` : ''}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] font-mono text-white/45">
+                            <span>SteamID: ${s.steamId}</span>
+                            <a href="${s.profileUrl}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Steam ↗</a>
+                            ${f?.profileUrl ? `<a href="${f.profileUrl}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">FACEIT ↗</a>` : ''}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-3 w-full lg:w-auto">
+                    <div class="bg-white/[0.03] border border-white/10 rounded-2xl px-3.5 py-2.5 text-center">
+                        <div class="tech-label text-white/40">ORE CS2</div>
+                        <div class="font-mono text-base font-semibold text-white mt-0.5">${s.cs2Hours !== null ? s.cs2Hours + 'h' : 'Privat'}</div>
+                    </div>
+                    <div class="bg-white/[0.03] border border-white/10 rounded-2xl px-3.5 py-2.5 text-center">
+                        <div class="tech-label text-white/40">ELO</div>
+                        <div class="font-mono text-base font-semibold text-emerald-400 mt-0.5">${f?.elo ?? 'N/A'}</div>
+                    </div>
+                    <div class="bg-white/[0.03] border border-white/10 rounded-2xl px-3.5 py-2.5 text-center">
+                        <div class="tech-label text-white/40">K/D</div>
+                        <div class="font-mono text-base font-semibold text-white mt-0.5">${f?.kd ?? '-'}</div>
+                    </div>
+                    <div class="bg-white/[0.03] border border-white/10 rounded-2xl px-3.5 py-2.5 text-center">
+                        <div class="tech-label text-white/40">WIN RATE</div>
+                        <div class="font-mono text-base font-semibold text-emerald-400 mt-0.5">${f?.winRate ? f.winRate + '%' : '-'}</div>
+                    </div>
+                    <div class="bg-white/[0.03] border border-white/10 rounded-2xl px-3.5 py-2.5 text-center">
+                        <div class="tech-label text-white/40">HS %</div>
+                        <div class="font-mono text-base font-semibold text-white mt-0.5">${f?.hsPercent ? f.hsPercent + '%' : '-'}</div>
+                    </div>
+                    <div class="bg-white/[0.03] border border-white/10 rounded-2xl px-3.5 py-2.5 text-center">
+                        <div class="tech-label text-white/40">MECIURI</div>
+                        <div class="font-mono text-base font-semibold text-white mt-0.5">${f?.matches ?? '-'}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-white/[0.06]">
+                <div class="flex items-center gap-2">
+                    <span class="tech-label text-white/40">ULTIMELE MECIURI FACEIT:</span>
+                    <div class="flex items-center gap-1.5">${recentHtml || '<span class="text-xs text-white/35">Indisponibil</span>'}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="incarcaDateSteam('${s.steamId}', true)" class="px-3.5 py-1 rounded-full border border-white/15 hover:border-emerald-400/50 text-[11px] text-white/70 hover:text-emerald-300 transition">Refresh Stats</button>
+                    <button type="button" onclick="document.getElementById('steam-telemetry-banner')?.remove()" class="px-3 py-1 rounded-full border border-white/10 text-[11px] text-white/40 hover:text-white transition">Ascunde</button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// 4. Apeleaza ruta reala /api/steam/:steamid din Vercel (care scrie si in Neon)
+async function incarcaDateSteam(steamId, doarRefresh = false) {
+    if (typeof afiseazaToast === 'function') {
+        afiseazaToast('Se încarcă datele Steam & FACEIT...', 'info');
+    }
+
+    const res = await EsportsAPI.request('GET', `/api/steam/${steamId}`, null, sesiune?.rol);
+    if (res.status !== 200 || !res.data) {
+        if (typeof afiseazaToast === 'function') afiseazaToast(res.error || 'Eroare la citirea datelor Steam.', 'eroare');
+        return;
+    }
+
+    const data = res.data;
+    saveSteamStatsForPlayer(data.dbPlayerId, data);
+
+    if (!doarRefresh) {
+        const savedPre = sessionStorage.getItem(PRE_STEAM_SESSION_KEY);
+        sessionStorage.removeItem(PRE_STEAM_SESSION_KEY);
+
+        if (savedPre) {
+            sesiune = JSON.parse(savedPre);
+        } else {
+            const nick = data.faceit?.nickname || data.steam.nickname;
+            sesiune = { username: nick, rol: 'JUCATOR', nume: nick, steamId, token: btoa(`steam:${steamId}`) };
+        }
+
+        const permText = {
+            ADMIN: 'Acces complet CRUD (Echipe, Meciuri, Jucători), Live Score, Benchmark și Rapoarte.',
+            ORGANIZATOR: 'Programează meciuri și actualizează scoruri. Fără drept de DELETE.',
+            JUCATOR: 'Autentificat prin Steam. Vizualizare clasament și gestionare echipă.'
+        };
+
+        const badge = document.getElementById('badge-user');
+        if (badge) {
+            badge.innerHTML = `<img src="${data.steam.avatar}" class="w-4 h-4 rounded-full"><span>${sesiune.username}</span> <span class="text-white/30">/</span> <span class="text-emerald-400">${sesiune.rol}</span>`;
+            badge.setAttribute('data-title', `SESIUNE STEAM: ${sesiune.rol}`);
+            badge.setAttribute('data-desc', permText[sesiune.rol] || '');
+        }
+
+        document.getElementById('view-login')?.classList.add('hidden');
+        const shell = document.getElementById('app-shell');
+        shell?.classList.remove('hidden');
+        shell?.classList.add('flex');
+
+        await schimbaPagina('meciuri');
+        pornesteAutoScoreInterval();
+    } else {
+        await sincronizeazaTot();
+    }
+
+    randeazaCardSteam(data);
+    if (typeof afiseazaToast === 'function') {
+        afiseazaToast(`Profil sincronizat în Neon: ${data.faceit?.nickname || data.steam.nickname}`, 'succes');
+    }
+}
+
+// 5. Hover card imbogatit in tabelul Jucatori pt profilurile sincronizate prin Steam
+document.addEventListener('mouseover', (e) => {
+    const entityEl = e.target.closest('[data-entity-type="jucator"]');
+    if (!entityEl || typeof jucatoriCache === 'undefined') return;
+
+    const id = String(entityEl.getAttribute('data-entity-id'));
+    const st = getSteamStatsMap()[id];
+    const j = jucatoriCache.find(x => String(x.id) === id);
+    if (!j || !st) return;
+
+    const hoverCard = document.getElementById('floating-hover-card');
+    if (!hoverCard) return;
+
+    hoverCard.innerHTML = `
+        <div class="flex items-center gap-3 mb-3">
+            <img src="${st.avatar}" class="w-10 h-10 rounded-xl border border-emerald-500/40 object-cover">
+            <div>
+                <div class="tech-label text-emerald-400">STEAM • LVL ${st.faceitLevel || calculeazaNivelFaceit(j.elo)}</div>
+                <div class="font-display font-bold text-base text-white leading-tight">${j.nickname}</div>
+                <div class="text-[10px] font-mono text-white/45">${st.status}</div>
+            </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-white/10 text-center font-mono">
+            <div><div class="tech-label text-white/35">ELO</div><div class="text-emerald-400 font-semibold">${j.elo}</div></div>
+            <div><div class="tech-label text-white/35">K/D</div><div class="text-white">${st.kd ?? '-'}</div></div>
+            <div><div class="tech-label text-white/35">CS2</div><div class="text-white/80">${st.cs2Hours !== null ? st.cs2Hours + 'h' : 'Privat'}</div></div>
+        </div>
+    `;
+});
+
+// 6. Curata bannerul la Logout
+const _origDeconectare = window.deconectare;
+window.deconectare = function () {
+    sessionStorage.removeItem(PRE_STEAM_SESSION_KEY);
+    document.getElementById('steam-telemetry-banner')?.remove();
+    if (typeof _origDeconectare === 'function') _origDeconectare();
+};
+
+// 7. Detecteaza automat intoarcerea de la Steam OpenID
+(function initSteamIntegration() {
+    injecteazaButoaneSteam();
+
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('openid.mode');
+    const claimedId = params.get('openid.claimed_id') || '';
+
+    if (mode === 'id_res' && claimedId) {
+        const match = claimedId.match(/\/openid\/id\/(\d{17})$/);
+        window.history.replaceState({}, document.title, window.location.pathname);
+        if (match && match[1]) {
+            incarcaDateSteam(match[1], false);
+        }
+    }
+})();
