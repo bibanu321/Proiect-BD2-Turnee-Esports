@@ -1,16 +1,19 @@
 // ==========================================================
 // STRAT REST API & LIVE SCORE ENGINE (api.js)
-// Simuleaza un backend REST API cu rute GET/POST/PUT/PATCH/DELETE,
-// autentificare RBAC, persistenta localStorage si Auto-Score Live.
+// Gestioneaza rutele GET/POST/PUT/PATCH/DELETE, RBAC pe 3 roluri,
+// indecsii B-Tree simulati (Map sortat) si Live Auto-Score MR12.
 // ==========================================================
 
-const STORAGE_KEY = 'esports_arena_db_v5';
+const STORAGE_KEY = 'esports_arena_db_v6';
 
 const INITIAL_DB = {
     utilizatori: [
-        { id: 1, username: 'admin_cosmin', parola: 'admin123', rol: 'ADMIN', nume: 'Cosmin (Administrator)' },
-        { id: 2, username: 'org_faceit', parola: 'org123', rol: 'ORGANIZATOR', nume: 'Organizator FACEIT' },
-        { id: 3, username: 'capitan_s1mple', parola: 'jucator123', rol: 'JUCATOR', nume: 'Căpitan s1mple_ro' }
+        // Rol 1: ADMIN (contul principal - acces complet CRUD + Performanta + Rapoarte)
+        { id: 1, username: 'cr255', parola: 'Humijo90', rol: 'ADMIN', nume: 'cr255' },
+        // Rol 2: ORGANIZATOR (meciuri si scoruri, fara DELETE si fara creare/editare echipe)
+        { id: 2, username: 'org_faceit', parola: 'org123', rol: 'ORGANIZATOR', nume: 'Organizator Turneu' },
+        // Rol 3: JUCATOR / CAPITAN (vizualizare + inscriere/editare echipe, fara scoruri/DELETE)
+        { id: 3, username: 'capitan_s1mple', parola: 'jucator123', rol: 'JUCATOR', nume: 's1mple_ro' }
     ],
     jucatori: [
         { id: 1, nickname: 's1mple_ro', tara: 'Romania', echipaId: 10, rol: 'AWPer', elo: 2150 },
@@ -27,7 +30,7 @@ const INITIAL_DB = {
     ],
     meciuri: [
         { id: 1000, runda: 'Semifinala 1', echipa1Id: 10, echipa2Id: 20, scor1: 13, scor2: 9, castigatorId: 10, status: 'Finalizat' },
-        { id: 1001, runda: 'Finala Mare (LIVE)', echipa1Id: 10, echipa2Id: 30, scor1: 8, scor2: 7, castigatorId: null, status: 'In Desfasurare' },
+        { id: 1001, runda: 'Finala Mare', echipa1Id: 10, echipa2Id: 30, scor1: 8, scor2: 7, castigatorId: null, status: 'In Desfasurare' },
         { id: 1002, runda: 'Meci Baraj', echipa1Id: 20, echipa2Id: 30, scor1: 0, scor2: 0, castigatorId: null, status: 'Programat' }
     ]
 };
@@ -50,13 +53,14 @@ class EsportsRestAPI {
 
     _saveDB() {
         try {
-            // Nu salvam in localStorage daca sunt peste 500 jucatori (Load Test) ca sa nu depasim limita browserului
+            // Nu persistam in localStorage peste 500 jucatori (Load Test) pt. a nu depasi limita browserului
             if (this.db.jucatori.length <= 500) {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(this.db));
             }
         } catch (e) {}
     }
 
+    // Reconstructie index compus simulat (tara -> lista sortata DESC dupa ELO)
     _rebuildIndex() {
         this.indexEloTara.clear();
         for (let i = 0; i < this.db.jucatori.length; i++) {
@@ -77,19 +81,19 @@ class EsportsRestAPI {
 
     // Rutare centralizata REST API
     async request(method, endpoint, body = null, currentRole = null) {
-        // 1. POST /api/auth/login
+        // 1. POST /api/auth/login (Etapa 3: Autentificare)
         if (method === 'POST' && endpoint === '/api/auth/login') {
             const user = this.db.utilizatori.find(u => u.username === body.username && u.parola === body.parola);
             if (!user) {
                 this._emitLog(method, endpoint, 401, 'Credențiale invalide!', 'eroare');
-                return { status: 401, error: 'Username sau parolă incorectă!' };
+                return { status: 401, error: 'Username sau parolă incorectă.' };
             }
             const token = btoa(`${user.username}:${user.rol}:${Date.now()}`);
             this._emitLog(method, endpoint, 200, `Autentificat ca ${user.username} (${user.rol})`, 'succes');
             return { status: 200, data: { username: user.username, rol: user.rol, nume: user.nume, token } };
         }
 
-        // 2. GET /api/echipe (cu calcul dinamic ELO mediu si victorii)
+        // 2. GET /api/echipe (V_Clasament_Echipe: ELO mediu AVG + victorii COUNT)
         if (method === 'GET' && endpoint === '/api/echipe') {
             const data = this.db.echipe.map(e => {
                 const membri = this.db.jucatori.filter(j => j.echipaId === e.id);
@@ -100,14 +104,14 @@ class EsportsRestAPI {
             return { status: 200, data };
         }
 
-        // 3. POST /api/echipe
+        // 3. POST /api/echipe (CREATE Echipa - ADMIN & JUCATOR)
         if (method === 'POST' && endpoint === '/api/echipe') {
             if (currentRole === 'ORGANIZATOR') {
                 this._emitLog(method, endpoint, 403, 'Rolul ORGANIZATOR nu poate crea echipe!', 'eroare');
                 return { status: 403, error: 'Acces interzis (403): Doar ADMIN și JUCĂTOR pot crea echipe.' };
             }
             if (!body.nume || !body.tag || !body.capitan) {
-                return { status: 400, error: 'Toate câmpurile obligatorii (NOT NULL) trebuie completate.' };
+                return { status: 400, error: 'Completează toate câmpurile obligatorii.' };
             }
             const nouJucId = this.db.jucatori.length ? Math.max(...this.db.jucatori.map(j => j.id)) + 1 : 1;
             const nouaEchId = this.db.echipe.length ? Math.max(...this.db.echipe.map(e => e.id)) + 10 : 10;
@@ -120,7 +124,7 @@ class EsportsRestAPI {
             return { status: 201, data: echipaNoua };
         }
 
-        // 4. PUT /api/echipe/:id
+        // 4. PUT /api/echipe/:id (UPDATE Echipa)
         if (method === 'PUT' && endpoint.startsWith('/api/echipe/')) {
             if (currentRole === 'ORGANIZATOR') {
                 this._emitLog(method, endpoint, 403, 'Rolul ORGANIZATOR nu are drept de UPDATE pe Echipe!', 'eroare');
@@ -135,7 +139,7 @@ class EsportsRestAPI {
             return { status: 200, data: ech };
         }
 
-        // 5. DELETE /api/echipe/:id
+        // 5. DELETE /api/echipe/:id (DELETE CASCADE - doar ADMIN)
         if (method === 'DELETE' && endpoint.startsWith('/api/echipe/')) {
             if (currentRole !== 'ADMIN') {
                 this._emitLog(method, endpoint, 403, 'Doar rolul ADMIN poate executa DELETE!', 'eroare');
@@ -154,7 +158,7 @@ class EsportsRestAPI {
             return { status: 200, data: [...this.db.meciuri] };
         }
 
-        // 7. POST /api/meciuri
+        // 7. POST /api/meciuri (CHECK id_echipa1 != id_echipa2)
         if (method === 'POST' && endpoint === '/api/meciuri') {
             if (currentRole === 'JUCATOR') {
                 this._emitLog(method, endpoint, 403, 'Rolul JUCĂTOR nu poate programa meciuri!', 'eroare');
@@ -162,7 +166,7 @@ class EsportsRestAPI {
             }
             if (body.echipa1Id === body.echipa2Id) {
                 this._emitLog(method, endpoint, 400, 'Constrângere CHECK (chk_echipe_diferite) încălcată!', 'eroare');
-                return { status: 400, error: 'O echipă nu poate juca împotriva ei însăși!' };
+                return { status: 400, error: 'O echipă nu poate juca împotriva ei însăși.' };
             }
             const idNou = this.db.meciuri.length ? Math.max(...this.db.meciuri.map(m => m.id)) + 1 : 1000;
             const meciNou = {
@@ -200,7 +204,7 @@ class EsportsRestAPI {
 
             if (body.scor1 === body.scor2 && (body.scor1 > 0 || body.scor2 > 0)) {
                 this._emitLog(method, endpoint, 400, 'Trigger ORA-20003: Un meci finalizat nu poate fi egal!', 'eroare');
-                return { status: 400, error: 'Meciul nu se poate termina la egalitate!' };
+                return { status: 400, error: 'Meciul nu se poate termina la egalitate.' };
             }
 
             const eraFinalizat = m.status === 'Finalizat';
@@ -229,12 +233,11 @@ class EsportsRestAPI {
             return { status: 200 };
         }
 
-        // 10. POST /api/live/tick — UPDATE AUTOMAT AL SCORURILOR (Live Feed)
+        // 10. POST /api/live/tick (Update automat scoruri MR12 la 3s)
         if (method === 'POST' && endpoint === '/api/live/tick') {
             let modificari = [];
             this.db.meciuri.forEach(m => {
                 if (m.status === 'In Desfasurare') {
-                    // Incrementam aleatoriu scorul uneia dintre echipe (format CS2 MR12 -> primii la 13)
                     if (Math.random() < 0.52) m.scor1++;
                     else m.scor2++;
 
@@ -243,9 +246,9 @@ class EsportsRestAPI {
                         m.status = 'Finalizat';
                         m.castigatorId = m.scor1 > m.scor2 ? m.echipa1Id : m.echipa2Id;
                         this._aplicaTriggerELO(m);
-                        modificari.push(`Meci #${m.id} FINALIZAT automat (${m.scor1}:${m.scor2}) -> ELO recalculat!`);
+                        modificari.push(`Meci #${m.id} FINALIZAT (${m.scor1}:${m.scor2}) -> ELO recalculat`);
                     } else {
-                        modificari.push(`Meci #${m.id} (${m.runda}) -> scor nou ${m.scor1}:${m.scor2}`);
+                        modificari.push(`Meci #${m.id} (${m.runda}) -> ${m.scor1}:${m.scor2}`);
                     }
                 }
             });
@@ -275,7 +278,7 @@ class EsportsRestAPI {
             return { status: 200 };
         }
 
-        // 13. POST /api/perf/generate (Etapa 4: Load Test)
+        // 13. POST /api/perf/generate (Etapa 4: Load Test 10.000 jucatori)
         if (method === 'POST' && endpoint === '/api/perf/generate') {
             const nr = (body && body.count) || 10000;
             const t0 = performance.now();
@@ -286,7 +289,7 @@ class EsportsRestAPI {
                 const idCurent = startId + i;
                 this.db.jucatori.push({
                     id: idCurent,
-                    nickname: `player_bot_${idCurent}`,
+                    nickname: `player_${idCurent}`,
                     tara: tari[idCurent % tari.length],
                     echipaId: (idCurent % 3 + 1) * 10,
                     rol: roluri[idCurent % roluri.length],
@@ -299,7 +302,7 @@ class EsportsRestAPI {
             return { status: 201, data: { total: this.db.jucatori.length, insertMs: ms } };
         }
 
-        // 14. GET /api/perf/benchmark (Etapa 4: Fara Index vs Cu Index)
+        // 14. GET /api/perf/benchmark (Etapa 4: FULL TABLE SCAN vs INDEX RANGE SCAN)
         if (method === 'GET' && endpoint === '/api/perf/benchmark') {
             const tStartFara = performance.now();
             let gasitiFara = 0;
@@ -334,13 +337,14 @@ class EsportsRestAPI {
             localStorage.removeItem(STORAGE_KEY);
             this.db = JSON.parse(JSON.stringify(INITIAL_DB));
             this._rebuildIndex();
-            this._emitLog(method, endpoint, 200, 'Baza de date resetată la fixtures inițiale', 'update');
+            this._emitLog(method, endpoint, 200, 'Date resetate la starea inițială', 'update');
             return { status: 200 };
         }
 
         return { status: 404, error: 'Endpoint inexistent.' };
     }
 
+    // Trigger ELO (+25 castigatori, -20 invinsi)
     _aplicaTriggerELO(meci) {
         const idCastig = meci.castigatorId;
         const idPierz = idCastig === meci.echipa1Id ? meci.echipa2Id : meci.echipa1Id;
