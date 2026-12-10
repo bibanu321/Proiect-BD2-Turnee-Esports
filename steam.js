@@ -1,11 +1,21 @@
 // ==========================================================
-// MODUL STEAM OPENID 2.0 + FACEIT LIVE STATS (VERCEL + NEON)
-// Card extins doar pe Matchroom + badge ELO compact in navbar pe restul tab-urilor.
+// MODUL STEAM OPENID 2.0 + FACEIT LIVE STATS + MATCH HISTORY
+// Card extins + Istoric 5 meciuri expandabil doar pe Matchroom,
+// badge ELO compact in navbar pe restul tab-urilor.
 // ==========================================================
 
 const STEAM_STATS_CACHE_KEY = 'esports_steam_stats_map_v1';
 const PRE_STEAM_SESSION_KEY = 'esports_pre_steam_session';
 let paginaCurentaSteam = 'meciuri';
+let faceitMatchesCache = {};
+
+function escHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
 
 function getSteamStatsMap() {
     try {
@@ -71,11 +81,11 @@ function actualizeazaBadgeSteamNavbar(data) {
         : (data.steam.cs2Hours !== null ? `${data.steam.cs2Hours}h CS2` : 'STEAM');
 
     badge.innerHTML = `
-        <img src="${data.steam.avatar}" class="w-4 h-4 rounded-full object-cover">
-        <span>${sesiune.username}</span>
+        <img src="${escHtml(data.steam.avatar)}" class="w-4 h-4 rounded-full object-cover">
+        <span>${escHtml(sesiune.username)}</span>
         <span class="text-white/30">/</span>
-        <span class="text-emerald-400">${sesiune.rol}</span>
-        <span id="nav-steam-elo" class="hidden ml-1 pl-2 border-l border-white/15 font-mono text-[11px] font-semibold text-emerald-400">${eloText}</span>
+        <span class="text-emerald-400">${escHtml(sesiune.rol)}</span>
+        <span id="nav-steam-elo" class="hidden ml-1 pl-2 border-l border-white/15 font-mono text-[11px] font-semibold text-emerald-400">${escHtml(eloText)}</span>
     `;
     badge.setAttribute('data-title', `SESIUNE STEAM: ${sesiune.rol}`);
     badge.setAttribute('data-desc', permText[sesiune.rol] || '');
@@ -139,7 +149,177 @@ function injecteazaButoaneSteam() {
     }
 }
 
-// 3. Randeaza cardul extins STRICT in interiorul sectiunii Matchroom (#page-meciuri)
+// 2B. Formatare tabel Scoreboard pentru o echipa din meci
+function construiesteTabelEchipa(team, label) {
+    const rows = (team.players || []).map(p => `
+        <tr class="${p.isMe ? 'bg-emerald-500/15 text-white' : 'text-white/75 hover:bg-white/[0.02]'} border-t border-white/[0.05] transition">
+            <td class="py-2 pl-3 pr-2 font-mono text-[11px] ${p.teamRank === 1 ? 'text-amber-400 font-bold' : 'text-white/40'}">#${p.teamRank}</td>
+            <td class="py-2 pr-3 font-display text-xs font-medium">
+                <span class="${p.isMe ? 'text-emerald-300 font-semibold' : ''}">${escHtml(p.nickname)}</span>
+                ${p.isMe ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300 font-mono text-[9px]">TU</span>' : ''}
+            </td>
+            <td class="py-2 px-2 text-center font-mono text-xs font-semibold text-white">${p.kills}</td>
+            <td class="py-2 px-2 text-center font-mono text-xs text-white/60">${p.assists}</td>
+            <td class="py-2 px-2 text-center font-mono text-xs text-white/60">${p.deaths}</td>
+            <td class="py-2 px-2 text-center font-mono text-xs ${p.kd >= 1 ? 'text-emerald-400' : 'text-red-400'}">${p.kd.toFixed(2)}</td>
+            <td class="py-2 px-2 text-center font-mono text-xs text-white/80">${p.adr ? p.adr.toFixed(0) : '-'}</td>
+            <td class="py-2 px-2 text-center font-mono text-xs text-white/60">${p.hsPercent}%</td>
+            <td class="py-2 pr-3 pl-2 text-center font-mono text-xs text-amber-300/80">${p.mvps}</td>
+        </tr>
+    `).join('');
+
+    return `
+        <div class="rounded-2xl border ${team.won ? 'border-emerald-500/25 bg-emerald-500/[0.02]' : 'border-white/10 bg-white/[0.01]'} overflow-x-auto">
+            <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/[0.06]">
+                <div class="flex items-center gap-2">
+                    <span class="tech-label ${team.won ? 'text-emerald-400' : 'text-white/45'}">${escHtml(label)}</span>
+                    <span class="font-display font-semibold text-xs text-white">${escHtml(team.name)}</span>
+                </div>
+                <span class="font-mono font-bold text-sm ${team.won ? 'text-emerald-400' : 'text-white/60'}">${team.score}</span>
+            </div>
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="text-[10px] font-mono text-white/35 uppercase">
+                        <th class="py-1.5 pl-3 pr-2">Loc</th>
+                        <th class="py-1.5 pr-3">Jucător</th>
+                        <th class="py-1.5 px-2 text-center">K</th>
+                        <th class="py-1.5 px-2 text-center">A</th>
+                        <th class="py-1.5 px-2 text-center">D</th>
+                        <th class="py-1.5 px-2 text-center">K/D</th>
+                        <th class="py-1.5 px-2 text-center">ADR</th>
+                        <th class="py-1.5 px-2 text-center">HS%</th>
+                        <th class="py-1.5 pr-3 pl-2 text-center">MVP</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>
+    `;
+}
+
+// 2C. Randare lista meciuri recente + toggle individual pe fiecare scoreboard 5v5
+function randeazaListaMeciuriFaceit(matches) {
+    const body = document.getElementById('faceit-matches-body');
+    if (!body) return;
+
+    if (!matches || !matches.length) {
+        body.innerHTML = `<div class="text-xs text-white/45 py-4 text-center">Nu s-au găsit meciuri CS2 recente pe FACEIT pentru acest profil.</div>`;
+        return;
+    }
+
+    body.innerHTML = matches.map((m, idx) => {
+        const s = m.myStats;
+        const dataTxt = m.finishedAt
+            ? new Date(m.finishedAt * 1000).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short' })
+            : '';
+        const isTopTeam = s && s.teamRank === 1;
+        const isTopLobby = s && s.lobbyRank === 1;
+
+        return `
+            <div class="rounded-2xl border border-white/10 bg-white/[0.02] overflow-hidden">
+                <button type="button" onclick="toggleScoreboardMeci(${idx})"
+                    class="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-4 hover:bg-white/[0.03] transition text-left">
+                    <div class="flex items-center gap-3 min-w-[200px]">
+                        <span class="px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold ${m.won ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-red-500/15 text-red-400 border border-red-500/35'}">
+                            ${m.won ? 'WIN' : 'LOSS'}
+                        </span>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-display font-bold text-sm text-white">${escHtml(m.map)}</span>
+                                <span class="font-mono font-bold text-sm ${m.won ? 'text-emerald-400' : 'text-red-400'}">${m.myScore} : ${m.enemyScore}</span>
+                            </div>
+                            <div class="text-[11px] font-mono text-white/40">${dataTxt} · ${escHtml(m.myTeam.name)} vs ${escHtml(m.enemyTeam.name)}</div>
+                        </div>
+                    </div>
+
+                    ${s ? `
+                        <div class="flex flex-wrap items-center gap-4 font-mono text-xs">
+                            <div class="text-center">
+                                <div class="text-[9px] text-white/35">K / D / A</div>
+                                <div class="text-white font-semibold">${s.kills} / ${s.deaths} / ${s.assists}</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-[9px] text-white/35">K/D</div>
+                                <div class="${parseFloat(s.kd) >= 1 ? 'text-emerald-400' : 'text-red-400'} font-semibold">${s.kd}</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-[9px] text-white/35">ADR</div>
+                                <div class="text-white/85">${s.adr}</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-[9px] text-white/35">HS%</div>
+                                <div class="text-white/75">${s.hsPercent}%</div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${isTopTeam ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40' : 'bg-white/[0.05] text-white/80 border border-white/10'}">
+                                    #${s.teamRank}/${s.teamSize} Echipă
+                                </span>
+                                ${s.lobbyRank ? `
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${isTopLobby ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-white/[0.04] text-white/60 border border-white/10'}">
+                                        #${s.lobbyRank}/${s.lobbySize} Meci
+                                    </span>
+                                ` : ''}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <span id="sb-chevron-${idx}" class="font-mono text-[11px] text-emerald-400 shrink-0">Scoreboard ▾</span>
+                </button>
+
+                <div id="sb-match-${idx}" class="hidden px-4 pb-4 pt-2 border-t border-white/[0.06] space-y-3 bg-black/30">
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                        ${construiesteTabelEchipa(m.myTeam, 'ECHIPA TA')}
+                        ${construiesteTabelEchipa(m.enemyTeam, 'ADVERSARI')}
+                    </div>
+                    ${m.faceitUrl ? `
+                        <div class="flex justify-end">
+                            <a href="${escHtml(m.faceitUrl)}" target="_blank" rel="noopener" class="font-mono text-[11px] text-emerald-400 hover:underline">Deschide Matchroom pe FACEIT ↗</a>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+window.toggleScoreboardMeci = function (idx) {
+    const el = document.getElementById(`sb-match-${idx}`);
+    const ch = document.getElementById(`sb-chevron-${idx}`);
+    if (!el) return;
+    const isHidden = el.classList.toggle('hidden');
+    if (ch) ch.innerText = isHidden ? 'Scoreboard ▾' : 'Ascunde ▴';
+};
+
+window.toggleIstoricMeciuriFaceit = async function (playerId) {
+    const panel = document.getElementById('faceit-matches-panel');
+    const lbl = document.getElementById('btn-toggle-history-label');
+    if (!panel) return;
+
+    const nowHidden = panel.classList.toggle('hidden');
+    if (lbl) lbl.innerText = nowHidden ? 'Extinde ▾' : 'Restrânge ▴';
+    if (nowHidden) return;
+
+    if (faceitMatchesCache[playerId]) {
+        randeazaListaMeciuriFaceit(faceitMatchesCache[playerId]);
+        return;
+    }
+
+    const body = document.getElementById('faceit-matches-body');
+    if (body) {
+        body.innerHTML = `<div class="py-6 text-center font-mono text-xs text-white/50">Se încarcă ultimele 5 meciuri și scoreboard-urile din FACEIT API...</div>`;
+    }
+
+    const res = await EsportsAPI.request('GET', `/api/faceit/matches/${playerId}`, null, sesiune?.rol);
+    if (res.status !== 200 || !Array.isArray(res.data)) {
+        if (body) body.innerHTML = `<div class="py-4 text-center text-xs text-red-400">${escHtml(res.error || 'Nu s-au putut încărca meciurile recente.')}</div>`;
+        return;
+    }
+
+    faceitMatchesCache[playerId] = res.data;
+    randeazaListaMeciuriFaceit(res.data);
+};
+
+// 3. Randeaza cardul extins + bara expandabila de meciuri STRICT in Matchroom (#page-meciuri)
 function randeazaCardSteam(data) {
     const matchroomEl = document.getElementById('page-meciuri') || document.querySelector('#app-shell main');
     if (!matchroomEl) return;
@@ -148,6 +328,7 @@ function randeazaCardSteam(data) {
     if (!banner) {
         banner = document.createElement('section');
         banner.id = 'steam-telemetry-banner';
+        banner.className = 'space-y-3';
         matchroomEl.prepend(banner);
     }
 
@@ -161,23 +342,23 @@ function randeazaCardSteam(data) {
         <div class="cyber-card shimmer-border p-6 md:p-7">
             <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
                 <div class="flex items-center gap-4">
-                    <img src="${s.avatar}" alt="${s.nickname}" class="w-16 h-16 rounded-2xl border border-emerald-500/40 object-cover shrink-0">
+                    <img src="${escHtml(s.avatar)}" alt="${escHtml(s.nickname)}" class="w-16 h-16 rounded-2xl border border-emerald-500/40 object-cover shrink-0">
                     <div>
                         <div class="flex flex-wrap items-center gap-2 mb-1">
                             <span class="tech-label text-emerald-400">STEAM + FACEIT • NEON SYNCED</span>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-mono ${s.vacBanned ? 'bg-red-500/20 text-red-400 border border-red-500/40' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'}">
                                 ${s.vacBanned ? 'VAC BAN' : 'VAC CLEAN'}
                             </span>
-                            <span class="text-[11px] font-mono text-white/45">${s.status}</span>
+                            <span class="text-[11px] font-mono text-white/45">${escHtml(s.status)}</span>
                         </div>
                         <div class="flex items-center gap-3">
-                            <h2 class="font-display font-bold text-2xl text-white">${f?.nickname || s.nickname}</h2>
+                            <h2 class="font-display font-bold text-2xl text-white">${escHtml(f?.nickname || s.nickname)}</h2>
                             ${f?.level ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 font-mono text-xs font-semibold text-emerald-400">FACEIT LVL ${f.level}</span>` : ''}
                         </div>
                         <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] font-mono text-white/45">
-                            <span>SteamID: ${s.steamId}</span>
-                            <a href="${s.profileUrl}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Steam ↗</a>
-                            ${f?.profileUrl ? `<a href="${f.profileUrl}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">FACEIT ↗</a>` : ''}
+                            <span>SteamID: ${escHtml(s.steamId)}</span>
+                            <a href="${escHtml(s.profileUrl)}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Steam ↗</a>
+                            ${f?.profileUrl ? `<a href="${escHtml(f.profileUrl)}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">FACEIT ↗</a>` : ''}
                         </div>
                     </div>
                 </div>
@@ -216,11 +397,28 @@ function randeazaCardSteam(data) {
                     <div class="flex items-center gap-1.5">${recentHtml || '<span class="text-xs text-white/35">Indisponibil</span>'}</div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="incarcaDateSteam('${s.steamId}', true)" class="px-3.5 py-1 rounded-full border border-white/15 hover:border-emerald-400/50 text-[11px] text-white/70 hover:text-emerald-300 transition">Refresh Stats</button>
+                    <button type="button" onclick="incarcaDateSteam('${escHtml(s.steamId)}', true)" class="px-3.5 py-1 rounded-full border border-white/15 hover:border-emerald-400/50 text-[11px] text-white/70 hover:text-emerald-300 transition">Refresh Stats</button>
                     <button type="button" onclick="ascundeCardSteam()" class="px-3 py-1 rounded-full border border-white/10 text-[11px] text-white/40 hover:text-white transition">Ascunde</button>
                 </div>
             </div>
         </div>
+
+        ${f?.playerId ? `
+            <div class="cyber-card overflow-hidden">
+                <button type="button" onclick="toggleIstoricMeciuriFaceit('${escHtml(f.playerId)}')"
+                    class="w-full px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-white/[0.02] transition text-left">
+                    <div class="flex items-center gap-3">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span class="font-display font-semibold text-sm text-white">Statistici Ultimele 5 Meciuri FACEIT</span>
+                        <span class="hidden sm:inline font-mono text-[11px] text-white/40">Hartă · Scor · Loc în clasament · Scoreboard 5v5</span>
+                    </div>
+                    <span id="btn-toggle-history-label" class="px-3.5 py-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 font-mono text-[11px] text-emerald-300">Extinde ▾</span>
+                </button>
+                <div id="faceit-matches-panel" class="hidden px-6 pb-6 pt-2 border-t border-white/[0.06]">
+                    <div id="faceit-matches-body" class="space-y-3"></div>
+                </div>
+            </div>
+        ` : ''}
     `;
 
     actualizeazaVizibilitateEloNav();
@@ -239,6 +437,9 @@ async function incarcaDateSteam(steamId, doarRefresh = false) {
     }
 
     const data = res.data;
+    if (doarRefresh && data.faceit?.playerId) {
+        delete faceitMatchesCache[data.faceit.playerId];
+    }
     saveSteamStatsForPlayer(data.dbPlayerId, data);
 
     if (!doarRefresh) {
@@ -286,11 +487,11 @@ document.addEventListener('mouseover', (e) => {
 
     hoverCard.innerHTML = `
         <div class="flex items-center gap-3 mb-3">
-            <img src="${st.avatar}" class="w-10 h-10 rounded-xl border border-emerald-500/40 object-cover">
+            <img src="${escHtml(st.avatar)}" class="w-10 h-10 rounded-xl border border-emerald-500/40 object-cover">
             <div>
                 <div class="tech-label text-emerald-400">STEAM • LVL ${st.faceitLevel || calculeazaNivelFaceit(j.elo)}</div>
-                <div class="font-display font-bold text-base text-white leading-tight">${j.nickname}</div>
-                <div class="text-[10px] font-mono text-white/45">${st.status}</div>
+                <div class="font-display font-bold text-base text-white leading-tight">${escHtml(j.nickname)}</div>
+                <div class="text-[10px] font-mono text-white/45">${escHtml(st.status)}</div>
             </div>
         </div>
         <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-white/10 text-center font-mono">
@@ -314,6 +515,7 @@ if (typeof window.schimbaPagina === 'function') {
 const _origDeconectare = window.deconectare;
 window.deconectare = function () {
     sessionStorage.removeItem(PRE_STEAM_SESSION_KEY);
+    faceitMatchesCache = {};
     document.getElementById('steam-telemetry-banner')?.remove();
     if (typeof _origDeconectare === 'function') _origDeconectare();
 };
